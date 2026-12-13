@@ -31,11 +31,11 @@ Legend: `[x]` Completed | `[-]` In Progress / Partially Completed | `[ ]` Not St
 - [x] Tests verifying Principal vs Registrar vs Super Admin separation and HOD department isolation (`12/12` backend tests passing).
 
 ## Phase 3: Staff Management, Org Hierarchy, HOD Appointments & Transfers
-- [ ] Staff onboarding service + configurable Employee ID generator.
-- [ ] Organizational hierarchy service (`reporting_relationships` primary/secondary, interactive org tree DTO).
-- [ ] Approved HOD appointment & replacement workflow (`hod_appointments` + permission sync + closing previous appointment).
-- [ ] Staff transfers, promotions, suspensions, deactivations, restorations, and service history PDF/Excel export.
-- [ ] Tests verifying department isolation and single active HOD invariant.
+- [x] Staff onboarding service + configurable Employee ID generator + privileged role escalation guard.
+- [x] Organizational hierarchy service (`reporting_relationships` primary/secondary, cycle protection, org tree DTO).
+- [x] Approved HOD appointment & replacement workflow (`hod_appointments` + permission sync + closing previous appointment).
+- [x] Staff transfers, promotions, suspensions, deactivations, restorations, and service history PDF/Excel export.
+- [x] Tests verifying department isolation and single active HOD invariant (`16/16` backend tests passing).
 
 ## Phase 4: Student Management, Guardians, Admissions & Mentoring
 - [ ] Student admission/registration, bulk CSV/Excel import with duplicate check, USN assignment, promotion, and status history.

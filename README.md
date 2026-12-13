@@ -4,7 +4,7 @@
 
 Enterprise College ERP, Student Academic Management, Faculty Management & Smart Campus Ecosystem for **K.V.G. College of Engineering, Sullia, Karnataka** (affiliated with **Visvesvaraya Technological University (VTU), Belagavi**).
 
-> **Project Status:** **Phase 2 Completed & Verified** (`backend` Auth/RBAC + Institution Management across Colleges, Campuses, Departments, Offices, Programmes, Academic Years, Semesters, Sections, Classrooms, Laboratories; `12/12` Unit & MySQL 8 Integration Tests passing). Next: **Phase 3 (Staff Management & Hierarchy)** — see [`PROJECT_PROGRESS.md`](PROJECT_PROGRESS.md).
+> **Project Status:** **Phase 3 Completed & Verified** (`backend` Auth/RBAC + Institution Management + Staff Management, Org Hierarchy, HOD Appointments, Transfers, and Excel/PDF Exports; `16/16` Unit & MySQL 8 Integration Tests passing). Next: **Phase 4 (Student, Guardian & Mentor Management)** — see [`PROJECT_PROGRESS.md`](PROJECT_PROGRESS.md) and [`AI_PROGRESS_HANDOFF.md`](AI_PROGRESS_HANDOFF.md).
 
 ---
 

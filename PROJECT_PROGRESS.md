@@ -1,7 +1,7 @@
 # PROJECT PROGRESS — KVG CAMPUS 360
 
-**Last Updated:** 2026-12-13 16:22 IST  
-**Current Phase:** **Phase 2 Completed & Verified** -> Ready to start **Phase 3 (Staff Management, Org Hierarchy, HOD Appointments & Transfers)**  
+**Last Updated:** 2026-12-13 16:39 IST  
+**Current Phase:** **Phase 3 Completed & Verified** -> Ready to start **Phase 4 (Student Management, Guardians, Admissions & Mentoring)**  
 **Project Root:** `C:\Users\nekra\.gemini\antigravity\scratch\KVG-CAMPUS-360`
 
 ---
@@ -53,12 +53,25 @@
    - `InstitutionIntegrationTest` (1/1 end-to-end suite): Verified role separation between `SUPER_ADMIN` (create college), `REGISTRAR` (manage departments/programmes/campuses/offices/classrooms/years/semesters/archive/restore), `PRINCIPAL` (college-wide read, blocked from mutations), `HOD` (strictly scoped to own department for sections/labs/updates, `403` on other department), `STUDENT` (`403` on admin structures), and persisted `audit_logs`.
    - **Total Backend Suite:** `12 passed, 0 failed, 0 errors, 0 skipped`.
 
+### Phase 3 (Staff Management, Hierarchy, HOD Appointments & Transfers — Completed & Verified)
+1. **JPA Entities & Repositories (`staff/entity/`, `staff/repository/`)**:
+   - Mapped `Designation`, `Employee`, `StaffProfile`, `EmploymentRecord`, `ReportingRelationship`, `DepartmentAssignment`, `StaffTransfer`, `HodAppointment` matching `V1__baseline_schema.sql` (including DB-enforced virtual `active_lock` unique key on `hod_appointments`).
+2. **DTOs, Services & Controllers (`staff/dto/`, `staff/service/`, `staff/controller/`)**:
+   - Implemented `StaffService` (designations, onboarding with auto-generated `KVGCE-YYYY-XXXX` employee codes, login provisioning blocking direct `HOD`/`PRINCIPAL`/`SUPER_ADMIN` escalation, search/filter directory, org hierarchy tree, reporting manager cycle guard, soft status suspension/deactivation/restoration syncing `users` & revoking refresh tokens).
+   - Implemented `HodAppointmentService` (propose `PENDING` -> Principal/SuperAdmin `approve` closing previous active HOD, flushing `active_lock`, revoking old `HOD` `user_roles`, and granting new scoped `HOD` role).
+   - Implemented `StaffTransferService` (interdepartmental transfers/promotions/resignations/retirements preserving full `EmploymentRecord` & `DepartmentAssignment` history) and `StaffExportService` (Apache POI `.xlsx` directory + OpenPDF service history `.pdf`).
+   - Implemented `StaffController` (`/api/v1/staff/...`) and `HodAppointmentController` (`/api/v1/staff/hod-appointments/...`).
+3. **Verified Test Results (`mvn -pl backend test`)**:
+   - `StaffServiceUnitTest` (3/3): Blocked privileged role escalation on onboarding, self-reporting & cycle rejection, valid `.xlsx` and `.pdf` export generation.
+   - `StaffIntegrationTest` (1/1 end-to-end suite): Onboarding, org hierarchy, HOD proposal/approval/replacement & permission handoff, cross-department HOD isolation (`403`), transfer preserving service history (`2` records), deactivation blocking login (`403 ACCOUNT_INACTIVE`) & restoration, plus Excel/PDF downloads.
+   - **Total Backend Suite:** `16 passed, 0 failed, 0 errors, 0 skipped`.
+
 ---
 
 ## 3. Remaining Tasks
 
-- **Phase 3:** Staff management, organizational hierarchy (`reporting_relationships`), single-active-HOD appointment & replacement workflow (`hod_appointments`), employee onboarding, transfers, and service history.
-- **Phases 4–15:** Student/Guardian/Mentor; Announcements & Notifications; Timetable & Attendance; VTU Schemes/Assessments/Marks; SGPA/CGPA/Backlog/Progression Engine; Mentor Report Cards (OpenPDF) & WhatsApp; Examination Centre; Admissions & Finance; Hostel; Library & Labs; Sports/Projects/Placements; Campus Offices/Grievances/Backups.
+- **Phase 4:** Student management, multi-guardian linking with consent flags, admissions, enrolment, and mentor assignments (`students`, `guardians`, `student_guardians`, `admissions`, `enrolments`, `student_documents`, `student_status_history`, `mentor_assignments`).
+- **Phases 5–15:** Announcements & Notifications; Timetable & Attendance; VTU Schemes/Assessments/Marks; SGPA/CGPA/Backlog/Progression Engine; Mentor Report Cards (OpenPDF) & WhatsApp; Examination Centre; Admissions & Finance; Hostel; Library & Labs; Sports/Projects/Placements; Campus Offices/Grievances/Backups.
 - **Phase 16:** Vaadin 24 Web ERP (`web-app/`) & JavaFX 21 Desktop Client (`desktop-app/`) full integration against `backend/`.
 - **Phase 17:** Security audit, full cross-client QA (`mvn clean verify`), packaging, and acceptance verification (Scenarios 1–24).
 
@@ -66,8 +79,8 @@
 
 ## 4. Exact Stopping Point & Next Task
 
-- **Exact Stopping Point:** Phase 2 is complete, tested (`12/12` passing), and committed on `master`.
-- **Next Exact Task (Start of Phase 3):**
-  1. Inspect `V1__baseline_schema.sql` lines 260–425 (`designations`, `employees`, `staff_profiles`, `employment_records`, `reporting_relationships`, `department_assignments`, `staff_transfers`, `staff_appointments`, `hod_appointments`, `staff_documents`).
-  2. Implement `staff/` JPA entities, repositories, DTOs, transactional services (including HOD appointment approval + permission sync + closing previous appointment, onboarding, transfers, deactivation/restoration, and Apache POI/OpenPDF staff exports), and thin REST controllers.
-  3. Write unit + MySQL integration tests verifying department isolation and the database-enforced single active HOD invariant.
+- **Exact Stopping Point:** Phase 3 is complete, tested (`16/16` passing), and committed on `master`.
+- **Next Exact Task (Start of Phase 4):**
+  1. Inspect `V1__baseline_schema.sql` lines 530–680 (`students`, `guardians`, `student_guardians`, `admissions`, `enrolments`, `student_documents`, `student_status_history`, `mentor_assignments`).
+  2. Implement `student/` entities, repositories, DTOs, services (registration, bulk Excel/CSV import, USN assignment, promotion, multi-guardian consent, mentor assignment/transfer), and thin REST controllers.
+  3. Write Phase 4 unit + MySQL integration tests verifying student/parent/mentor IDOR prevention and run `mvn -pl backend test`.

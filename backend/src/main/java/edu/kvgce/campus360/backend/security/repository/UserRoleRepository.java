@@ -19,4 +19,6 @@ public interface UserRoleRepository extends JpaRepository<UserRole, Long> {
               AND (ur.effectiveTo IS NULL OR ur.effectiveTo >= :onDate)
             """)
     List<UserRole> findActiveAssignments(@Param("userId") Long userId, @Param("onDate") LocalDate onDate);
+
+    List<UserRole> findByRoleCodeAndDepartmentIdAndActiveTrue(String roleCode, Long departmentId);
 }
