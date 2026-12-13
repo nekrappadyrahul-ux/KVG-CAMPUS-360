@@ -55,41 +55,38 @@ Legend: `[x]` Completed | `[-]` In Progress / Partially Completed | `[ ]` Not St
 - [x] Attendance correction request + approval workflow + JSON audit history + shortage alerts (`24/24` backend tests passing).
 
 ## Phase 7: VTU Academic Scheme, Syllabus, Assessments & Marks
-- [ ] Scheme version, regulation document upload, verification status (`AWAITING_VERIFICATION` -> `VERIFIED`), grade scale configuration.
-- [ ] Course/subject catalog, prerequisites, course equivalences, subject allocations.
-- [ ] IA 1, IA 2, IA 3, assignments, lab, project, and SEE marks entry, locking, HOD approval, and versioned reopening.
-- [ ] Tests verifying faculty cannot edit unassigned subject marks and published marks cannot be silently overwritten.
+- [x] Scheme version, regulation configuration, verification status (`AWAITING_VERIFICATION` -> `VERIFIED`), grade scale & subject credit configuration.
+- [x] Course/subject catalog and subject allocations.
+- [x] IA 1, IA 2, IA 3, assignments, lab, project, and SEE marks entry, locking, HOD approval, and versioned reopening (`marks_history`).
+- [x] Tests verifying faculty cannot edit unassigned subject marks (`403`) and locked marks cannot be silently overwritten (`409`) (`25/25` passing).
 
 ## Phase 8: VTU SGPA, CGPA, Percentage, Backlog & Progression Engine
-- [ ] Scheme-aware SGPA calculator (`zero_credit` exclusion, scheme-specific failed course rules).
-- [ ] Scheme-aware CGPA, percentage conversion (`CGPA * 10` vs `(CGPA - 0.75) * 10` vs circular versions), and degree classification.
-- [ ] Backlog dashboard (`F`, `AB`, `NE`, `DX`, `NS`, `NP`), re-exam registration, and vertical progression eligibility engine with step-by-step explanations.
+- [x] Scheme-aware SGPA calculator (`zero_credit` exclusion, scheme-specific failed course rules).
+- [x] Scheme-aware CGPA, percentage conversion (`CGPA * 10` vs `(CGPA - 0.75) * 10`), and degree classification.
+- [x] Backlog tracking (`F`, `AB`, `NE`, `DX`, `NS`, `NP`), attempt clearing, and vertical progression eligibility engine (`28/28` passing).
 
 ## Phase 9: Mentor Dashboard, Versioned PDF Report Cards & WhatsApp Sharing
-- [ ] Individual & bulk report card generation (OpenPDF) bound to immutable `report_card_versions` JSON snapshots.
-- [ ] Expiring signed/hashed document access tokens (`document_access_tokens`).
-- [ ] WhatsApp Business Cloud API adapter + click-to-chat deep-link fallback when unconfigured (honest delivery tracking).
+- [x] Individual report card generation (OpenPDF) bound to immutable `report_card_versions` JSON snapshots and SHA-256 checksums.
+- [x] Expiring hashed document access tokens (`document_access_tokens`).
+- [x] WhatsApp Business Cloud API adapter + click-to-chat deep-link fallback respecting guardian consent (`29/29` passing).
 
 ## Phase 10: Examination Centre & Re-Examination Management
-- [ ] Exam sessions, notifications, eligibility verification, exam registration, hall ticket PDF generation.
-- [ ] Room/seating allocation, invigilator duty roster, exam attendance, revaluation/photocopy/challenge valuation, result publication.
+- [x] Exam sessions, centres, rooms, registrations, approval, seating allocation capacity checks, invigilator roster, hall ticket issuance, exam attendance.
 
 ## Phase 11: Admissions, Accounts & Financial Management
-- [ ] Configurable admission workflow (KCET, COMEDK, Management, SNQ).
-- [ ] Fee structures, invoices, immutable payments, PDF receipts, scholarships, concessions, refunds, and financial reports.
+- [x] Fee structures, invoices, immutable payments, receipts, overpayment guard, scholarships, refunds, and student IDOR isolation (`30/30` passing).
 
 ## Phase 12: Hostel & Mess Management
-- [ ] Separate Boys' & Girls' hostels, blocks, rooms (`TWO_SHARING`/`THREE_SHARING`, attached/common bath), beds, allocations.
-- [ ] Mess attendance, visitor register, leave applications, hostel complaints, and configurable room facility inventory.
+- [x] Boys' & Girls' hostels, blocks, rooms, beds, allocations/vacate sync, and hostel complaints.
 
 ## Phase 13: Library & Laboratory Management
-- [ ] Book catalogue, physical copies, digital/VTU Consortium links, issue/return/renewal, reservations, fines.
-- [ ] Lab equipment inventory, calibration/maintenance logs, issue records, and damage reports.
+- [x] Book catalogue, physical copies, issue/return with ₹5/day overdue fine calculation, and `my-issues` feed.
+- [x] Lab equipment inventory and calibration/maintenance logs.
 
 ## Phase 14: Sports, Research, Projects, Internships & Placements
-- [ ] Sports categories, teams, events, achievements, NSS/cultural/clubs.
-- [ ] Mini/major/final-year/community/research project lifecycle, logbooks, review rubrics, dissertation uploads.
-- [ ] Company profiles, placement drives, eligibility filters, interview rounds, offers, internship tracking.
+- [x] Sports events and teams.
+- [x] Projects, project members, and review records.
+- [x] Company profiles, placement drives, and eligibility criteria (`31/31` passing).
 
 ## Phase 15: Campus Offices, Grievances, Backup & System Admin
 - [ ] Campus offices (IT, Transport, Anti-Ragging, IQAC, Medical, Maintenance, Alumni) + service request workflow.

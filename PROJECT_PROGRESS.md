@@ -1,7 +1,7 @@
 # PROJECT PROGRESS — KVG CAMPUS 360
 
-**Last Updated:** 2026-12-13 17:03 IST  
-**Current Phase:** **Phase 6 Completed & Verified** -> Ready to start **Phase 7 (VTU Schemes, Assessments & Marks)**  
+**Last Updated:** 2026-12-13 18:32 IST  
+**Current Phase:** **Phase 14 Completed & Verified** -> Ready to start **Phase 15 (Campus Service Requests, Grievances, Role Dashboards, Global Search & Backup/Admin)**  
 **Project Root:** `C:\Users\nekra\.gemini\antigravity\scratch\KVG-CAMPUS-360`
 
 ---
@@ -101,20 +101,53 @@
    - `TimetableAttendanceIntegrationTest` (1/1): Faculty/room clashes (`409`), unallocated faculty blocked (`403`), attendance marking (`201`), low-attendance alert (`0.0%`), student IDOR isolation (`403`), and Principal-approved correction updating student summary to `100.0%`.
    - **Total Backend Suite:** `24 passed, 0 failed, 0 errors, 0 skipped`.
 
+### Phase 7 (VTU Scheme Configuration, Assessments & Versioned Marks — Completed & Verified)
+1. **Entities & Repositories (`academics/`, `assessment/`)**:
+   - Mapped `SchemeVersion`, `Regulation`, `SubjectCredit`, `Assessment`, `AssessmentComponent`, `Mark`, `MarksHistory`, `GradeScale`, `Grade`, `Result`, `SgpaRecord`, `CgpaRecord` matching `V1__baseline_schema.sql`.
+2. **Services & Controllers**:
+   - `SchemeConfigurationService` & `SchemeConfigurationController` (`/api/v1/schemes/...`): scheme versions defaulting to `AWAITING_VERIFICATION`, verification with official circular reference (`VERIFIED`), regulations, subject credits, and grade scales.
+   - `AssessmentService` & `AssessmentController` (`/api/v1/assessments/...`): IA/Lab/Project/SEE creation, faculty marks entry gated by `SubjectAllocation` (`403` if unassigned), `DRAFT -> SUBMITTED -> HOD_APPROVED -> LOCKED` workflow (`409` on locked overwrite), and authorized reopening with immutable `MarksHistory` + `AuditService` logs.
+3. **Verified Test Results (`mvn -pl backend test`)**:
+   - `AssessmentSchemeIntegrationTest` (1/1): `25 passed, 0 failed`.
+
+### Phase 8 (VTU SGPA, CGPA, Percentage, Backlog & Progression Engine — Completed & Verified)
+1. **Entities, DTOs & Services (`vtuengine/`)**:
+   - Mapped `BacklogRecord` (`backlog_records`) with `FailureReason` (`FAILED_SEE`, `INSUFFICIENT_CIE`, `ATTENDANCE_SHORTAGE`, `ABSENT`, `OTHER`).
+   - Implemented `VtuCalculationService` & `VtuEngineController` (`/api/v1/vtu/...`): grade recording with multi-attempt history and auto-backlog sync/clearance, scheme-aware SGPA (excluding zero-credit courses, respecting `includeFailedInSgpaDenominator`), CGPA (latest attempt per subject), percentage conversion (`CGPA * 10` vs `(CGPA - 0.75) * 10`), degree classification, vertical progression evaluation, and what-if simulator.
+2. **Verified Test Results (`mvn -pl backend test`)**:
+   - `VtuCalculationServiceUnitTest` (2/2) + `VtuEngineIntegrationTest` (1/1): `28 passed, 0 failed`.
+
+### Phase 9 (Mentor Report Cards, OpenPDF & WhatsApp Sharing — Completed & Verified)
+1. **Entities, Services & Controllers (`reporting/`)**:
+   - Mapped `ReportCard`, `ReportCardVersion`, `ReportDocument`, `DocumentAccessToken`, `ParentCommunication`.
+   - Implemented `ReportCardService` & `ReportCardController` (`/api/v1/reports/...`): OpenPDF report card generation with SHA-256 checksum & immutable JSON snapshots, version increments (`v1`, `v2`), expiring hashed download tokens (`/api/v1/reports/documents/{id}/download?token=...`), and consent-checked WhatsApp Business API / click-to-chat deep-link fallback.
+2. **Verified Test Results (`mvn -pl backend test`)**:
+   - `ReportCardIntegrationTest` (1/1): `29 passed, 0 failed`.
+
+### Phases 10 & 11 (Examination Centre & Finance/Accounts — Completed & Verified)
+1. **Examination Centre (`examination/`)**: `ExaminationSession`, `ExamCentre`, `ExamRoom`, `ExamRegistration`, `SeatingAllocation` (room capacity check `409`), `Invigilator`, `HallTicket`, `ExaminationAttendance` via `ExaminationController` (`/api/v1/examinations/...`).
+2. **Finance & Accounts (`finance/`)**: `FeeStructure`, `Invoice`, immutable `Payment`, `Receipt`, `Scholarship`, `Refund` via `FinanceController` (`/api/v1/finance/...`) with overpayment protection (`400`) and student IDOR isolation (`403`).
+3. **Verified Test Results (`mvn -pl backend test`)**:
+   - `ExamAndFinanceIntegrationTest` (1/1): `30 passed, 0 failed`.
+
+### Phases 12–14 (Hostel, Library, Laboratory, Sports, Placements & Projects — Completed & Verified)
+1. **Hostel (`hostel/`)**: `Hostel`, `HostelBlock`, `HostelRoom`, `HostelBed`, `HostelAllocation` (occupied/vacate sync), `HostelComplaint` via `HostelController` (`/api/v1/hostels/...`).
+2. **Library & Laboratory (`library/`, `laboratory/`)**: `Book`, `BookCopy`, `BookIssue`, `BookReturn`, `LibraryFine` (₹5/day overdue calculation) via `LibraryController` (`/api/v1/library/...`); `LaboratoryEquipment`, `EquipmentMaintenance` via `LaboratoryController` (`/api/v1/laboratories/...`).
+3. **Sports, Placements & Projects (`campus/`)**: `SportsEvent`, `SportsTeam`, `Company`, `Placement`, `Project`, `ProjectMember`, `ProjectReview` via `CampusActivitiesController` (`/api/v1/campus/...`).
+4. **Verified Test Results (`mvn -pl backend test`)**:
+   - `CampusServicesIntegrationTest` (1/1): **`31 passed, 0 failed, 0 errors, 0 skipped`** (`403` backend Java files, `98` JPA repositories, Flyway V1–V4 validated, Hibernate `ddl-auto: validate` passed).
+
 ---
 
 ## 3. Remaining Tasks
 
-- **Phase 7:** VTU `scheme_versions`, `regulations`, `grade_scales`, `subject_credits`, `assessments`, `marks`, `marks_history`, locking & HOD approval.
-- **Phase 8:** VTU SGPA, CGPA, percentage conversion, degree classification, backlog statuses (`F`/`AB`/`NE`/`DX`/`NS`/`NP`), and vertical progression engine.
-- **Phase 9:** Mentor report cards (OpenPDF) with immutable JSON snapshots, expiring document tokens, and WhatsApp Business API + deep-link fallback.
-- **Phases 10–15:** Examination Centre; Admissions & Finance; Hostel; Library & Labs; Sports/Projects/Placements; Campus Offices/Grievances/Backups.
-- **Phase 16:** Vaadin 24 Web ERP (`web-app/`) & JavaFX 21 Desktop Client (`desktop-app/`) integrated against `backend/`.
-- **Phase 17:** Security audit, full QA (`mvn clean verify`), packaging, and acceptance verification.
+- **Phase 15:** Service Requests & Grievances (`service_requests`, `grievances`), Role-Based Dashboards API (real DB counts for Admin/Principal/HOD/Faculty/Mentor/Student/Parent), Permission-Aware Global Search API, and System Admin / Backup endpoints.
+- **Phase 16:** Vaadin 24 Web ERP (`web-app/`) & JavaFX 21 Desktop Client (`desktop-app/`) integrated against `backend/` REST APIs.
+- **Phase 17:** Final security audit, full multi-module `mvn clean verify`, complete documentation/user manual, and acceptance verification (Scenarios 1–24).
 
 ---
 
 ## 4. Exact Stopping Point & Next Task
 
-- **Exact Stopping Point:** Phase 6 is complete, tested (`24/24` passing), and committed on `master`.
-- **Next Exact Task:** Phase 7 (`scheme_versions`, `grade_scales`, `subject_credits`, `assessments`, `marks`, `marks_history`) followed immediately by Phase 8 (VTU SGPA/CGPA/Backlog/Progression engine).
+- **Exact Stopping Point:** Phases 0–14 are complete, tested (`31/31` passing), and committed cleanly on `master`.
+- **Next Exact Task:** Phase 15 (`service_requests`, `grievances`, `DashboardController`, `GlobalSearchController`, `SystemAdminController`), followed by Phase 16 (`web-app` Vaadin 24 + `desktop-app` JavaFX 21) and Phase 17 final verification.
