@@ -96,6 +96,11 @@ Although the controller serializes the full audit entity, the UI retains and
 displays only event timestamp, actor username, action, entity type, and
 approval status.
 
+Batch 6 replaces the calculator's hard-coded scheme/subject example with
+backend-loaded schemes and versions and user-entered validated subjects.
+`POST /api/v1/vtu/calculator/simulate` remains the sole SGPA calculation
+engine; the client displays its response and does not duplicate VTU logic.
+
 The first JavaFX batch now consumes the same nested login identity and
 permission data, submits the backend-required logout refresh/session fields,
 labels its dashboard from the assigned role, provides a paginated notification
