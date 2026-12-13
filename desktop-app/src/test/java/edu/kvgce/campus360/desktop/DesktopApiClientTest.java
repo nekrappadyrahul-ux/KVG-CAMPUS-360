@@ -150,4 +150,24 @@ class DesktopApiClientTest {
                 "content", List.of("invalid"),
                 "page", Map.of("totalPages", 1, "totalElements", 1))));
     }
+
+    @Test
+    void parsesAuditPageWithoutRetainingSensitivePayloads() throws IOException {
+        Map<String, Object> response = Map.of(
+                "content", List.of(Map.of(
+                        "occurredAt", "2026-01-01T10:00:00",
+                        "actorUsername", "registrar",
+                        "actionType", "STUDENT_UPDATED",
+                        "entityType", "Student",
+                        "ipAddress", "192.0.2.1",
+                        "beforeJson", "{\"private\":true}")),
+                "page", Map.of("totalPages", 1, "totalElements", 1));
+
+        DesktopApiClient.AuditPage page = DesktopApiClient.parseAuditPage(response);
+
+        assertEquals(1, page.records().size());
+        assertEquals("STUDENT_UPDATED", page.records().get(0).get("actionType"));
+        assertFalse(page.records().get(0).containsKey("ipAddress"));
+        assertFalse(page.records().get(0).containsKey("beforeJson"));
+    }
 }

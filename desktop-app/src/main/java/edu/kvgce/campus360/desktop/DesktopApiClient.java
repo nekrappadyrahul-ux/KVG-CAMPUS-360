@@ -130,6 +130,13 @@ public class DesktopApiClient {
         return parseAnnouncementPage(getMap("/api/v1/announcements/my-feed?page=" + page + "&size=" + size));
     }
 
+    public AuditPage auditLogs(int page) throws IOException, InterruptedException {
+        if (page < 0) {
+            throw new IllegalArgumentException("Audit log page must not be negative");
+        }
+        return parseAuditPage(getMap("/api/v1/audit-logs?page=" + page + "&size=50"));
+    }
+
     public Map<String, Object> markAnnouncementRead(long announcementId, boolean acknowledge)
             throws IOException, InterruptedException {
         if (announcementId < 1) {
@@ -361,6 +368,31 @@ public class DesktopApiClient {
         return new AnnouncementPage(List.copyOf(announcements), pages.intValue(), totalElements.longValue());
     }
 
+    static AuditPage parseAuditPage(Map<String, Object> response) throws IOException {
+        Object content = response.get("content");
+        Object pageInfo = response.get("page");
+        if (!(content instanceof List<?> rows) || !(pageInfo instanceof Map<?, ?> metadata)
+                || !(metadata.get("totalPages") instanceof Number pages)
+                || !(metadata.get("totalElements") instanceof Number totalElements)) {
+            throw new IOException("Backend returned an invalid paginated audit response");
+        }
+        List<Map<String, Object>> records = new ArrayList<>();
+        for (Object row : rows) {
+            if (!(row instanceof Map<?, ?> values)) {
+                throw new IOException("Backend returned an invalid audit entry");
+            }
+            Map<String, Object> source = new LinkedHashMap<>();
+            values.forEach((key, value) -> {
+                if (key instanceof String field) {
+                    source.put(field, value);
+                }
+            });
+            records.add(selectFields(source,
+                    List.of("occurredAt", "actorUsername", "actionType", "entityType", "approvalStatus")));
+        }
+        return new AuditPage(List.copyOf(records), pages.intValue(), totalElements.longValue());
+    }
+
     private static Map<String, Object> selectFields(Map<String, Object> source, List<String> fields) {
         Map<String, Object> selected = new LinkedHashMap<>();
         fields.forEach(field -> {
@@ -374,6 +406,8 @@ public class DesktopApiClient {
     record NotificationPage(List<Map<String, Object>> notifications, int totalPages, long totalElements) {}
 
     record AnnouncementPage(List<Map<String, Object>> announcements, int totalPages, long totalElements) {}
+
+    record AuditPage(List<Map<String, Object>> records, int totalPages, long totalElements) {}
 
     record SimulatorSubject(String subjectCode, double credits, double totalMarks, boolean passed) {}
 

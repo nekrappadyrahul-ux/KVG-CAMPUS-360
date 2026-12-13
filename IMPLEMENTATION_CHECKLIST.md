@@ -114,5 +114,6 @@ Legend: `[x]` Completed | `[-]` In Progress / Partially Completed | `[ ]` Not St
 - [x] JavaFX batch 3: add permission-gated own-student and verified-parent workspaces with sanitized fields (`DesktopApiClientTest`: 6/6).
 - [x] JavaFX batch 4: add permission-gated active mentor workspace with searchable, sanitized mentee assignments (`DesktopApiClientTest`: 7/7).
 - [x] JavaFX batch 5: add recipient-scoped announcement feed with pagination and backend read/acknowledge actions (`DesktopApiClientTest`: 8/8).
+- [x] JavaFX batch 6: add `AUDIT_READ`-gated audit search/pagination and exclude raw audit payloads/IPs from the client view (`DesktopApiClientTest`: 9/9).
 - [ ] Implement permission-aware Vaadin dashboards and ERP workflows in tested batches.
 - [ ] Expand JavaFX workflows using only existing authorized backend REST APIs.

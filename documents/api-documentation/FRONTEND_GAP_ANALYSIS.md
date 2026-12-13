@@ -129,6 +129,10 @@ JavaFX batch 5 uses the recipient-filtered announcement feed and read/
 acknowledgement endpoints, with paginated results and a display-field
 whitelist matching the Vaadin feed.
 
+JavaFX batch 6 adds `/api/v1/audit-logs` only for `AUDIT_READ`; the client
+displays timestamp, actor username, action, entity type, and approval status,
+excluding raw audit payloads, IP addresses, and session details.
+
 ## Backend gaps that block complete workflows
 
 - Role-specific dashboards/aggregates for principal, registrar, HOD, faculty,

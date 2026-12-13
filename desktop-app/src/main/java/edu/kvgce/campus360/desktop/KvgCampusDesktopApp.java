@@ -155,6 +155,11 @@ public class KvgCampusDesktopApp extends Application {
             healthBtn.setOnAction(e -> loadSystemHealthView());
             sidebar.getChildren().add(healthBtn);
         }
+        if (apiClient.hasAnyPermission("AUDIT_READ")) {
+            Button auditBtn = navButton("Audit Logs");
+            auditBtn.setOnAction(e -> loadAuditLogsView());
+            sidebar.getChildren().add(auditBtn);
+        }
         mainShell.setLeft(sidebar);
 
         loadDashboardView();
@@ -578,6 +583,23 @@ public class KvgCampusDesktopApp extends Application {
         }).start();
     }
 
+    private void loadAuditLogsView() {
+        if (!apiClient.hasAnyPermission("AUDIT_READ")) {
+            loadDashboardView();
+            return;
+        }
+        AuditLogController controller = new AuditLogController();
+        VBox box = new VBox(10);
+        box.setPadding(new Insets(20));
+        Label title = new Label("Audit Logs");
+        title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #0f2d5c;");
+        box.getChildren().addAll(title, controller.filters(), controller.statusLabel(),
+                controller.table(), controller.pagination());
+        VBox.setVgrow(controller.table(), Priority.ALWAYS);
+        mainShell.setCenter(box);
+        controller.loadPage(0);
+    }
+
     private static TableColumn<Map<String, Object>, String> mapColumn(String title, String field) {
         TableColumn<Map<String, Object>, String> column = new TableColumn<>(title);
         column.setCellValueFactory(cell -> new ReadOnlyStringWrapper(
@@ -623,6 +645,95 @@ public class KvgCampusDesktopApp extends Application {
         );
         return List.of("SUPER_ADMIN", "PRINCIPAL", "REGISTRAR", "HOD", "FACULTY", "MENTOR", "STUDENT", "PARENT")
                 .stream().filter(roles::contains).map(titles::get).findFirst().orElse("My Dashboard");
+    }
+
+    private final class AuditLogController {
+
+        private final TextField search = new TextField();
+        private final TableView<Map<String, Object>> table = new TableView<>();
+        private final Label status = new Label();
+        private final Label pageStatus = new Label();
+        private final ObservableList<Map<String, Object>> rows = FXCollections.observableArrayList();
+        private final FilteredList<Map<String, Object>> filteredRows = new FilteredList<>(rows, row -> true);
+        private final Button previous = new Button("Previous");
+        private final Button next = new Button("Next");
+        private int page;
+        private int totalPages;
+
+        private AuditLogController() {
+            search.setPromptText("Filter current page");
+            search.textProperty().addListener((observable, oldValue, query) -> applyFilter(query));
+            table.setItems(filteredRows);
+            table.getColumns().add(mapColumn("Occurred", "occurredAt"));
+            table.getColumns().add(mapColumn("Actor", "actorUsername"));
+            table.getColumns().add(mapColumn("Action", "actionType"));
+            table.getColumns().add(mapColumn("Record type", "entityType"));
+            table.getColumns().add(mapColumn("Outcome", "approvalStatus"));
+            table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+            previous.setOnAction(event -> loadPage(page - 1));
+            next.setOnAction(event -> loadPage(page + 1));
+        }
+
+        private HBox filters() {
+            Button refresh = new Button("Refresh");
+            refresh.setOnAction(event -> loadPage(page));
+            return new HBox(10, search, refresh);
+        }
+
+        private Label statusLabel() { return status; }
+        private TableView<Map<String, Object>> table() { return table; }
+        private HBox pagination() { return new HBox(10, previous, pageStatus, next); }
+
+        private void loadPage(int requestedPage) {
+            page = requestedPage;
+            int requested = requestedPage;
+            status.setText("Loading audit records...");
+            updatePager();
+            new Thread(() -> {
+                try {
+                    DesktopApiClient.AuditPage result = apiClient.auditLogs(requested);
+                    Platform.runLater(() -> {
+                        if (page != requested) {
+                            return;
+                        }
+                        totalPages = result.totalPages();
+                        if (totalPages > 0 && page >= totalPages) {
+                            loadPage(totalPages - 1);
+                            return;
+                        }
+                        rows.setAll(result.records());
+                        status.setText(result.totalElements() + " audit record(s)");
+                        applyFilter(search.getText());
+                        updatePager();
+                    });
+                } catch (Exception ex) {
+                    Platform.runLater(() -> {
+                        if (page != requested) {
+                            return;
+                        }
+                        rows.clear();
+                        totalPages = 0;
+                        status.setText("Audit records could not be loaded: " + ex.getMessage());
+                        updatePager();
+                    });
+                }
+            }).start();
+        }
+
+        private void applyFilter(String query) {
+            String normalized = query == null ? "" : query.trim().toLowerCase(java.util.Locale.ROOT);
+            filteredRows.setPredicate(row -> normalized.isEmpty()
+                    || List.of("occurredAt", "actorUsername", "actionType", "entityType", "approvalStatus").stream()
+                    .map(row::get)
+                    .filter(Objects::nonNull)
+                    .anyMatch(value -> value.toString().toLowerCase(java.util.Locale.ROOT).contains(normalized)));
+        }
+
+        private void updatePager() {
+            previous.setDisable(totalPages == 0 || page <= 0);
+            next.setDisable(totalPages == 0 || page + 1 >= totalPages);
+            pageStatus.setText(totalPages == 0 ? "No pages" : "Page " + (page + 1) + " of " + totalPages);
+        }
     }
 
     private final class AnnouncementInboxController {
