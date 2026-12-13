@@ -28,6 +28,7 @@
 - Vaadin batch 6: replaced VTU calculator demo defaults with backend-loaded schemes/versions, validated multi-subject inputs, and a backend-generated SGPA breakdown.
 - JavaFX batch 1: login now consumes nested server-issued roles/permissions, logout sends the backend-required refresh/session data, dashboard labels reflect the assigned role, the admin health page is permission-gated, and a paginated/unread-filterable notification inbox supports server-verified mark-read.
 - JavaFX batch 2: replaced hard-coded VTU scheme/subject examples with backend-loaded scheme selectors, validated multi-subject SGPA inputs, and backend-returned calculation breakdown; desktop tests pass (5/5).
+- Vaadin batch 7: added the authenticated, recipient-scoped announcement feed with pagination, search, mark-read and required acknowledgement; focused web tests pass (2/2).
 - Backend gap identified: department list/create endpoints accept `collegeId` without binding it to the caller's assignment; no department-management UI is exposed until the backend enforces that scope.
 - Remaining: implement additional permission-gated Vaadin workflows in batches, expand JavaFX REST workflows, and address backend gaps only through separately authorized backend work.
 

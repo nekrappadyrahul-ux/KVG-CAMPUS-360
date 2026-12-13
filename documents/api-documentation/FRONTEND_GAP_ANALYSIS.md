@@ -111,6 +111,11 @@ The second JavaFX batch adds backend-loaded VTU scheme/version selection,
 validated multi-subject simulator input, and the backend calculation result.
 Neither client calculates SGPA locally or ships with sample student marks.
 
+Vaadin batch 7 adds `GET /api/v1/announcements/my-feed` and the backend
+recipient-checked `POST /api/v1/announcements/{id}/read` workflow. The view
+supports pagination, search, and acknowledgement when required, while
+discarding author and college identifiers from displayed feed data.
+
 ## Backend gaps that block complete workflows
 
 - Role-specific dashboards/aggregates for principal, registrar, HOD, faculty,

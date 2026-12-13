@@ -160,6 +160,20 @@ public class BackendApiClient {
         return postMap("/api/v1/vtu/calculator/simulate", payload);
     }
 
+    public Map<String, Object> myAnnouncements(int page, int size) {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new IllegalArgumentException("Announcement page or size is invalid");
+        }
+        return getMap("/api/v1/announcements/my-feed?page=" + page + "&size=" + size);
+    }
+
+    public Map<String, Object> markAnnouncementRead(long announcementId, boolean acknowledge) {
+        if (announcementId < 1) {
+            throw new IllegalArgumentException("Announcement identifier must be positive");
+        }
+        return postMap("/api/v1/announcements/" + announcementId + "/read?acknowledge=" + acknowledge, Map.of());
+    }
+
     public Map<String, Object> myNotifications(int page, boolean unreadOnly) {
         if (page < 0) {
             throw new IllegalArgumentException("Notification page must not be negative");
