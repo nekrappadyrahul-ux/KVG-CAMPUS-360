@@ -1,19 +1,23 @@
 # BUGS, BLOCKERS & ENVIRONMENT NOTES — KVG CAMPUS 360
 
-## Current Environment Blockers (Action Required Before Running `mvn` / MySQL)
+## Resolved Environment Setup Items (2026-12-13)
+1. **Maven & JDK 21 LTS Installed by User:**
+   - Eclipse Temurin JDK `21.0.13.1+2-LTS` (`JAVA_HOME`) and Apache Maven `3.10.3` are installed and verified working.
+   - *Shell Note:* Any persistent background agent shell started prior to the Windows User PATH update may need `$env:JAVA_HOME` and `C:\Users\nekra\tools\apache-maven-3.10.3\bin` prepended in-session.
+2. **MySQL 8 Docker Container Running:**
+   - Local `.env` generated safely from `deployment/environment-examples/.env.example` (gitignored).
+   - `kvg-campus-360-mysql` (`mysql:8.0.41`) is up and `healthy` on port `3306`.
 
-1. **Maven Not Installed on Host (`mvn` missing from `PATH`)**
-   - **Observed:** `mvn -version` failed with `CommandNotFoundException`.
-   - **Fix / Action:** Install Apache Maven 3.9+ (e.g., `winget install Apache.Maven` or extract Maven binary and add `bin/` to `PATH`) or generate a Maven Wrapper (`mvnw.cmd`) once Maven is available.
+## Resolved Code Bugs
+1. **Spring Transaction `UnexpectedRollbackException` on Refresh Token Replay Detection (Phase 1)**
+   - **Symptom:** `AuthIntegrationTest` returned HTTP `500 INTERNAL_ERROR` (`UnexpectedRollbackException`) instead of `401 REFRESH_TOKEN_REVOKED` when replaying a rotated refresh token.
+   - **Root Cause:** `AuthService.refresh(...)` had `@Transactional(noRollbackFor = ApiException.class)`, whereas `RefreshTokenService.rotate(...)` had plain `@Transactional`, marking the shared transaction `rollbackOnly` before propagating `ApiException`.
+   - **Fix:** Added `@Transactional(noRollbackFor = ApiException.class)` to `RefreshTokenService.rotate(...)` so family revocation and security audit persistence commit cleanly while returning HTTP `401`. Verified passing (`7/7` tests green).
 
-2. **MySQL Server / Docker Daemon Not Running**
-   - **Observed:** `mysql` CLI is not installed; `docker info` failed because Docker Desktop Linux Engine pipe (`//./pipe/dockerDesktopLinuxEngine`) is not running.
-   - **Fix / Action:** Start Docker Desktop and run `docker compose --env-file .env up -d` (using a copied `.env` from `deployment/environment-examples/.env.example`), or install MySQL 8.0 locally and create database `kvg_campus_360`.
+2. **Spring Data `PageImpl` Serialization Warning**
+   - **Symptom:** Spring Boot logged a warning when serializing `Page<AuditLog>` directly in `AuditController`.
+   - **Fix:** Added `@EnableSpringDataWebSupport(pageSerializationMode = PageSerializationMode.VIA_DTO)` on `KvgCampusBackendApplication`.
 
-3. **JDK Version Mismatch Check (`JDK 25.0.2` installed vs `Java 21 LTS` target)**
-   - **Observed:** `java -version` and `javac -version` report `25.0.2`. No JDK 21 folder is present in `C:\Program Files\Java`.
-   - **Impact:** `pom.xml` sets `<maven.compiler.release>21</maven.compiler.release>`. While `javac 25` can emit Java 21 bytecode, Spring Boot 3.4.x / ByteBuddy / Mockito / Vaadin 24 annotation processors or bytecode tools may emit warnings or compatibility issues on JDK 25 runtime.
-   - **Fix / Action:** Install Eclipse Temurin / Oracle JDK 21 LTS and set `JAVA_HOME` to JDK 21 for guaranteed Spring Boot 3.4 + JavaFX 21 + Vaadin 24 LTS alignment.
-
-## Code Bugs
-- None recorded yet (Java source implementation begins in Phase 1). All future compile, test, migration, or runtime bugs and their resolutions must be logged here.
+## Remaining Notes / Non-Blocking Warnings
+- **Mockito Dynamic Agent Warning on JDK 21:** `surefire` logs a standard JDK 21 notice about `byte-buddy-agent` dynamic self-attachment when running tests. Can optionally be silenced later in `maven-surefire-plugin` `<argLine>` with `-XX:+EnableDynamicAgentLoading` or `-javaagent`.
+- **Tests Require `.env` Loaded into Process Env + Running MySQL Container:** Remember to load `.env` variables into the PowerShell process before running `mvn -pl backend test` (or configure an isolated `test` profile / Testcontainers setup in CI).

@@ -5,23 +5,25 @@ Legend: `[x]` Completed | `[-]` In Progress / Partially Completed | `[ ]` Not St
 ---
 
 ## Phase 0: Project Audit, Architecture & Baseline Setup
-- [x] Audit existing workspace and environment (`scratch` folder inspected, no prior KVG-CAMPUS-360 codebase existed; toolchain audited).
+- [x] Audit existing workspace, toolchain, and environment.
 - [x] Create multi-module Maven structure (`pom.xml`, `backend/pom.xml`, `web-app/pom.xml`, `desktop-app/pom.xml`).
-- [x] Create MySQL 8 Docker Compose setup (`docker-compose.yml`) and `.env.example`.
+- [x] Create MySQL 8 Docker Compose setup (`docker-compose.yml`), `.env.example`, and local gitignored `.env`.
+- [x] Start and verify healthy MySQL 8.0.41 container (`kvg-campus-360-mysql`).
 - [x] Configure Spring Boot `application.yml` for `backend` and `web-app`.
-- [x] Write Flyway `V1__baseline_schema.sql` covering all 13 database domains (79 tables).
-- [x] Write Flyway `V2__seed_core_rbac_and_kvg_institution.sql` (KVGCE institution, 28 roles, 31 permissions, 7 VTU scheme headers).
-- [x] Write living documentation suite (`README.md`, `SYSTEM_ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `TECHNICAL_DECISIONS.md`, `IMPLEMENTATION_CHECKLIST.md`, `PROJECT_PROGRESS.md`, `BUGS_AND_FIXES.md`, `CONTINUATION_PROMPT.md`).
+- [x] Write Flyway `V1__baseline_schema.sql` (79 tables) & `V2__seed_core_rbac_and_kvg_institution.sql`.
+- [x] Write living documentation suite.
 
 ## Phase 1: Backend Core, Security, Auth, Users, Roles & Permissions
-- [ ] `KvgCampusBackendApplication` main entry point + JPA auditing (`AuditorAware`).
-- [ ] JPA entities & repositories for `users`, `roles`, `permissions`, `user_roles`, `refresh_tokens`, `login_sessions`, `password_reset_tokens`, `audit_logs`.
-- [ ] Password encoder (Argon2id/BCrypt), failed login lockout, and forced first-login password change.
-- [ ] JWT access token provider + opaque refresh token rotation with family reuse detection.
-- [ ] Custom `@PreAuthorize` permission & scope evaluator (`ScopeSecurityService`) deriving identity strictly from `SecurityContext`.
-- [ ] Auth REST controller (`/api/v1/auth/login`, `/refresh`, `/logout`, `/change-password`, `/me`) + global exception handler (`ProblemDetail`, no stack traces).
-- [ ] Controlled bootstrap admin initializer (env-guarded `BOOTSTRAP_ADMIN_ENABLED`) + `dev`-only demo seed loader.
-- [ ] Unit & integration tests for auth, lockout, refresh rotation, and unauthorized access (`401`/`403`).
+- [x] `KvgCampusBackendApplication` main entry point + JPA auditing (`JpaAuditingConfig`) + DTO page serialization (`VIA_DTO`).
+- [x] Flyway `V3__seed_role_permissions.sql` mapping core roles to permissions.
+- [x] JPA entities & repositories for `users`, `roles`, `permissions`, `user_roles`, `refresh_tokens`, `login_sessions`, `audit_logs`.
+- [x] Password encoder (`Argon2PasswordEncoder`), 5-attempt failed login lockout (`423 Locked`), and password change flow.
+- [x] JWT access token provider (`JwtTokenService`) + opaque SHA-256 refresh token rotation with family reuse detection (`RefreshTokenService`).
+- [x] Custom `@PreAuthorize` permission & scope evaluator (`ScopeSecurityService` bean `@perm`) deriving identity strictly from `SecurityContext`.
+- [x] Auth REST controller (`/api/v1/auth/login`, `/refresh`, `/logout`, `/change-password`, `/me`), `AuditController`, and `GlobalExceptionHandler` (`ProblemDetail`).
+- [x] Controlled bootstrap admin initializer (`BootstrapAdminRunner`, env-guarded `BOOTSTRAP_ADMIN_ENABLED`).
+- [x] Unit & MySQL integration tests (`7/7` passing: auth, lockout, refresh rotation/replay revocation, password change, logout, RBAC `401`/`403`/`200`, department scope).
+- [ ] *Deferred to Phase 1/2 refinement if needed:* `PasswordResetToken` email-token endpoint & `dev`-only demo seed loader.
 
 ## Phase 2: College, Departments, Programmes, Academic Years, Semesters & Sections
 - [ ] Entities, services, DTOs, and REST APIs for `colleges`, `campuses`, `departments`, `offices`, `programmes`, `academic_years`, `semesters`, `sections`, `classrooms`, `laboratories`.

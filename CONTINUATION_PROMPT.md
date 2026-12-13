@@ -9,7 +9,7 @@ Continue developing KVG CAMPUS 360 in the existing workspace at:
 C:\Users\nekra\.gemini\antigravity\scratch\KVG-CAMPUS-360
 
 CRITICAL RESUME RULES:
-1. Do NOT start from scratch or recreate existing files unless fixing a verified bug.
+1. Do NOT recreate the project or overwrite completed Phase 0 or Phase 1 work.
 2. First, read these living project files in full before writing any code:
    - PROJECT_PROGRESS.md
    - IMPLEMENTATION_CHECKLIST.md
@@ -17,13 +17,16 @@ CRITICAL RESUME RULES:
    - DATABASE_SCHEMA.md
    - TECHNICAL_DECISIONS.md
    - BUGS_AND_FIXES.md
-3. Check host prerequisites (Maven `mvn`, JDK 21 LTS / `JAVA_HOME`, and Docker/MySQL 8). If Maven or MySQL/Docker is missing/stopped, tell me the exact quick command to start/install it or verify if it's ready, then proceed.
-4. Resume from the exact stopping point documented in PROJECT_PROGRESS.md:
-   - Phase 0 (Maven multi-module POMs, application.yml, docker-compose.yml, .env.example, Flyway V1__baseline_schema.sql with 79 tables, Flyway V2__seed_core_rbac_and_kvg_institution.sql, and full documentation) is COMPLETE.
-   - Begin directly at PHASE 1: Backend Core, Security, JWT Auth with Refresh-Token Rotation, RBAC/Scope Authorization, Identity JPA Entities/Repositories, GlobalExceptionHandler, Audit Logging Service, and Phase 1 Unit + Integration Tests.
-5. Follow the strict vertical-slice execution plan (Phase 1 -> Phase 17):
-   - Implement each phase end-to-end (entities, repositories, DTOs, services, controllers, tests, and Vaadin/JavaFX integration where applicable), run `mvn test` after each phase, fix all errors, and update PROJECT_PROGRESS.md, IMPLEMENTATION_CHECKLIST.md, and BUGS_AND_FIXES.md after every completed phase so no progress is ever lost.
-6. Non-negotiable standards:
-   - Java 21, Spring Boot 3.4.x, Spring Security, JPA/Hibernate, MySQL 8, Flyway, Vaadin 24 (`web-app/`), JavaFX 21 (`desktop-app/`), shared `backend/` business logic and security context (never trust client-supplied user/role/student/department IDs).
-   - Never hardcode demo passwords in production migrations, never invent unverified VTU rules (honor `verification_status`), and never skip tests or leave TODO placeholders.
+3. Environment & Checkpoint Status (Already Verified):
+   - JDK 21.0.13.1 (Temurin), Maven 3.10.3, Git, and Docker Desktop are installed.
+   - Local `.env` exists (gitignored — NEVER print, read into chat, or commit it).
+   - MySQL 8.0.41 container `kvg-campus-360-mysql` is configured via `docker-compose.yml` (verify it is running/healthy with `docker ps`; if stopped, run `docker compose --env-file .env up -d`).
+   - Phase 0 (multi-module POMs, Flyway V1 + V2, configs, docs) AND Phase 1 (Flyway V3, Backend Spring Security, Argon2id, JWT + rotating SHA-256 refresh tokens with replay family revocation, 5-attempt lockout, AuditService/AuditController, ScopeSecurityService `@perm`, GlobalExceptionHandler, BootstrapAdminRunner, and 7 passing unit+MySQL integration tests) are COMPLETE and committed on `master`.
+   - When running Maven tests in PowerShell, load `.env` into process env vars without printing values and ensure `JAVA_HOME` + `mvn` are in `PATH`, then run `mvn -pl backend test`.
+4. Resume directly at PHASE 2 (College, Campuses, Departments, Offices, Programmes, Academic Years, Semesters, Sections, Classrooms & Laboratories):
+   - Inspect `backend/src/main/resources/db/migration/V1__baseline_schema.sql` lines 65-205 so entities match column types/enums (`ddl-auto: validate` is active).
+   - Implement `institution/` JPA entities, Spring Data repositories, validated DTOs, `@Transactional` services (with `AuditService` records and soft archive/restore for departments/programmes), thin REST controllers gated by `@perm.has(...)` / `@perm.canAccessDepartment(...)`, and Phase 2 unit + MySQL integration tests verifying Principal vs Registrar vs Super Admin separation and department scoping.
+5. Continue vertical-slice execution sequentially through Phase 17:
+   - Run tests after every phase, fix all errors, commit cleanly, and update `PROJECT_PROGRESS.md`, `IMPLEMENTATION_CHECKLIST.md`, and `BUGS_AND_FIXES.md` after each completed phase.
+   - Keep `web-app/` (Vaadin 24) and `desktop-app/` (JavaFX 21) strictly consuming `backend/` REST services with zero duplicated business logic. Never invent unverified VTU rules (`verification_status = AWAITING_VERIFICATION`).
 ```

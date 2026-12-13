@@ -5,6 +5,7 @@
 - **Current Migrations:**
   - `V1__baseline_schema.sql` — 79 normalized relational tables across 13 functional groups.
   - `V2__seed_core_rbac_and_kvg_institution.sql` — KVGCE Sullia base institution, 28 core roles, 31 core permissions, and 7 VTU schemes (2010–2025).
+  - `V3__seed_role_permissions.sql` — Role-to-permission RBAC mappings across 18 active institutional/user roles (all 3 migrations verified against MySQL 8.0.41 + Hibernate `ddl-auto: validate`).
 
 ---
 

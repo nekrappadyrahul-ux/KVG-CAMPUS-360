@@ -1,54 +1,62 @@
 # PROJECT PROGRESS — KVG CAMPUS 360
 
-**Last Updated:** 2026-12-13 15:05 IST  
-**Current Phase:** Phase 0 Completed -> Ready to start **Phase 1 (Backend Core, Security & Auth)**  
+**Last Updated:** 2026-12-13 15:59 IST  
+**Current Phase:** **Phase 1 Completed & Verified** -> Ready to start **Phase 2 (Institution, Departments, Programmes, Academic Years, Semesters & Sections)**  
 **Project Root:** `C:\Users\nekra\.gemini\antigravity\scratch\KVG-CAMPUS-360`
 
 ---
 
-## 1. Environment & Repository Audit Summary
+## 1. Environment & Toolchain Status (Verified Active)
 
-- **Prior Repository Status:** None existed in `C:\Users\nekra\.gemini\antigravity\scratch` (only unrelated `tiffintrack` and `vibehire-ai` folders were present). Fresh greenfield initialization was performed under `KVG-CAMPUS-360/`.
-- **Host Toolchain Status (Verified):**
-  - `git` (`C:\Program Files\Git\cmd\git.exe`) — Available.
-  - `java` / `javac` (`JDK 25.0.2`, `C:\Program Files\Java\jdk-25.0.2`) — Available.
-  - `docker` (`C:\Program Files\Docker\Docker\resources\bin\docker.exe`) — Installed, daemon **not currently running**.
-  - `mvn` (Maven) — **Not installed / not on PATH**.
-  - `mysql` (local MySQL CLI/service) — **Not installed / not running**.
+- **Java:** Eclipse Temurin JDK `21.0.13.1+2-LTS` (`JAVA_HOME = C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot`) — Verified.
+- **Maven:** Apache Maven `3.10.3` (`C:\Users\nekra\tools\apache-maven-3.10.3`) — Verified.
+- **Git:** `2.56.1` on branch `master`.
+- **Docker / MySQL 8:** Container `kvg-campus-360-mysql` (`mysql:8.0.41`) running and `healthy` on port `3306`.
+- **Local Environment Config:** `.env` generated safely from `deployment/environment-examples/.env.example` with strong random local credentials and secrets; verified gitignored via `git check-ignore -v .env`.
 
 ---
 
-## 2. Completed Work in This Session
+## 2. Completed Work (Phases 0 & 1)
 
-1. **Multi-Module Maven Project Scaffold:**
-   - Created root parent [`pom.xml`](pom.xml) (Spring Boot `3.4.3`, Java `21` release target, Vaadin `24.6.5` BOM, OpenJFX `21.0.6`, JJWT `0.12.6`, Apache POI `5.4.0`, OpenPDF `2.0.3`, SpringDoc OpenAPI `2.8.5`, Testcontainers `1.20.6`).
-   - Created module POMs: [`backend/pom.xml`](backend/pom.xml), [`web-app/pom.xml`](web-app/pom.xml), [`desktop-app/pom.xml`](desktop-app/pom.xml).
-2. **Infrastructure & Configuration:**
-   - Created [`docker-compose.yml`](docker-compose.yml) for MySQL `8.0.41` with UTF-8 (`utf8mb4_unicode_ci`) and healthcheck.
-   - Created [`deployment/environment-examples/.env.example`](deployment/environment-examples/.env.example) and [`.gitignore`](.gitignore).
-   - Created [`backend/src/main/resources/application.yml`](backend/src/main/resources/application.yml) and [`web-app/src/main/resources/application.yml`](web-app/src/main/resources/application.yml).
-3. **Database Schema & Migrations (Flyway):**
-   - Created [`backend/src/main/resources/db/migration/V1__baseline_schema.sql`](backend/src/main/resources/db/migration/V1__baseline_schema.sql) defining all 79 relational tables across Identity, Institution, Staff/Hierarchy, VTU Schemes/Academics, Students/Guardians, Attendance, Assessments/Marks/Results, Examination/Backlogs, Communication/Report Cards, Finance, Hostel, Library, Campus Services, and Audit/Workflows.
-   - Created [`backend/src/main/resources/db/migration/V2__seed_core_rbac_and_kvg_institution.sql`](backend/src/main/resources/db/migration/V2__seed_core_rbac_and_kvg_institution.sql) seeding K.V.G. College of Engineering (Sullia), 28 institutional roles, 31 core permissions, and 7 VTU scheme headers (2010–2025).
-4. **Complete Project Documentation:**
-   - Created [`README.md`](README.md), [`SYSTEM_ARCHITECTURE.md`](SYSTEM_ARCHITECTURE.md), [`DATABASE_SCHEMA.md`](DATABASE_SCHEMA.md), [`TECHNICAL_DECISIONS.md`](TECHNICAL_DECISIONS.md), [`IMPLEMENTATION_CHECKLIST.md`](IMPLEMENTATION_CHECKLIST.md), [`BUGS_AND_FIXES.md`](BUGS_AND_FIXES.md), [`PROJECT_PROGRESS.md`](PROJECT_PROGRESS.md), and [`CONTINUATION_PROMPT.md`](CONTINUATION_PROMPT.md).
+### Phase 0 (Baseline Infrastructure & Schema)
+- Multi-module Maven parent + `backend`, `web-app`, `desktop-app` POMs.
+- `docker-compose.yml`, `.gitignore`, `deployment/environment-examples/.env.example`, `database/backup-scripts/backup_mysql.ps1`.
+- Flyway `V1__baseline_schema.sql` (79 normalized tables across 13 domains) and `V2__seed_core_rbac_and_kvg_institution.sql` (KVGCE Sullia, 28 roles, 31 permissions, 7 VTU scheme headers).
+
+### Phase 1 (Backend Core, Security, Auth, RBAC & Audit)
+1. **Flyway Migration `V3__seed_role_permissions.sql`**:
+   - Mapped core RBAC roles (`SUPER_ADMIN`, `PRINCIPAL`, `REGISTRAR`, `DEAN_ACADEMICS`, `HOD`, `FACULTY`, `MENTOR`, `EXAM_CONTROLLER`, `ACCOUNTS_OFFICER`, `ADMISSION_OFFICER`, `HOSTEL_WARDEN`, `LIBRARIAN`, `LAB_INCHARGE`, `PLACEMENT_OFFICER`, `SPORTS_COORDINATOR`, `STUDENT`, `PARENT`, `AUDITOR`) to granular permissions in `role_permissions`.
+2. **Backend Application & Configuration**:
+   - `KvgCampusBackendApplication.java` (with `@EnableSpringDataWebSupport(pageSerializationMode = VIA_DTO)`), `JpaAuditingConfig.java`, `SecurityProperties.java`, `BootstrapAdminProperties.java`, updated `backend/src/main/resources/application.yml`.
+3. **Exception Handling & Immutable Audit Trail**:
+   - `ApiException.java`, `GlobalExceptionHandler.java` (RFC 9457 `ProblemDetail`, zero stack traces leaked).
+   - `AuditLog.java`, `AuditLogRepository.java`, `AuditService.java`, `AuditController.java` (`GET /api/v1/audit-logs` gated by `AUDIT_READ`).
+4. **Security, JWT, Refresh-Token Rotation & RBAC**:
+   - Entities & enums: `AccountStatus`, `ScopeType`, `ClientType`, `User`, `Role`, `Permission`, `UserRole`, `RefreshToken`, `LoginSession`.
+   - Repositories: `UserRepository`, `RoleRepository`, `UserRoleRepository`, `RefreshTokenRepository`, `LoginSessionRepository`.
+   - Services & filters: `AuthenticatedUser`, `CustomUserDetailsService`, `JwtTokenService`, `RefreshTokenService` (SHA-256 hashed rotating tokens + replay family revocation), `ScopeSecurityService` (`@perm`), `AuthService` (Argon2id hashing, 5-attempt lockout, session tracking), `JwtAuthenticationFilter`, `SecurityConfig`, `BootstrapAdminRunner`.
+   - REST API (`AuthController`): `POST /api/v1/auth/login`, `/refresh`, `/logout`, `/change-password`, `GET /me`.
+5. **Verified Test Results (`mvn -pl backend test`)**:
+   - `AuthIntegrationTest` (3/3): Login/RBAC (`401`/`403`/`200`), refresh token rotation + replay family revocation (`401 REFRESH_TOKEN_REVOKED`), 5-attempt lockout (`423 ACCOUNT_LOCKED`), password change revoking prior refresh tokens, and logout closing `login_sessions`.
+   - `JwtTokenServiceTest` (2/2): Claims verification and tampered-token rejection.
+   - `ScopeSecurityServiceTest` (2/2): Department-scoped HOD vs college-scoped Principal access rules.
+   - **Total:** `7 passed, 0 failed, 0 errors, 0 skipped` against live MySQL 8.0.41 with Flyway `V1`–`V3` and Hibernate `ddl-auto: validate`.
 
 ---
 
-## 3. Exact Stopping Point
+## 3. Remaining Tasks
 
-- **Stopped cleanly at the boundary between Phase 0 and Phase 1.**
-- No Java `.java` source classes have been written yet (no partial/uncompilable stubs exist).
-- All structural, configuration, database migration, and planning artifacts are complete and persisted.
+- **Phase 2:** Institution, Colleges, Campuses, Departments, Offices, Programmes, Academic Years, Semesters, Sections, Classrooms, Laboratories (entities, services, controllers, archive/restore, tests).
+- **Phases 3–15:** Staff & HOD appointment hierarchy; Student/Guardian/Mentor; Announcements & Notifications; Timetable & Attendance; VTU Schemes/Assessments/Marks; SGPA/CGPA/Backlog/Progression Engine; Mentor Report Cards (OpenPDF) & WhatsApp; Examination Centre; Admissions & Finance; Hostel; Library & Labs; Sports/Projects/Placements; Campus Offices/Grievances/Backups.
+- **Phase 16:** Vaadin 24 Web ERP (`web-app/`) & JavaFX 21 Desktop Client (`desktop-app/`) full integration against `backend/`.
+- **Phase 17:** Security audit, full cross-client QA (`mvn clean verify`), packaging, and acceptance verification (Scenarios 1–24).
 
 ---
 
-## 4. Exact Next Tasks to Execute on Resume
+## 4. Exact Stopping Point & Next Task
 
-1. **Pre-flight Environment Check (Host):** Install Apache Maven 3.9+ (or add Maven Wrapper `mvnw.cmd`) and either start Docker Desktop (`docker compose --env-file .env up -d`) or local MySQL 8; install JDK 21 LTS if desired alongside JDK 25.
-2. **Start Phase 1 (`backend`):**
-   - Create `edu.kvgce.campus360.backend.KvgCampusBackendApplication` and `JpaAuditingConfig`.
-   - Implement Identity entities & repositories (`User`, `Role`, `Permission`, `UserRole`, `RefreshToken`, `LoginSession`, `PasswordResetToken`, `AuditLog`).
-   - Implement `SecurityConfig`, `JwtTokenService`, `RefreshTokenService` (with token rotation + family revocation), `CustomUserDetailsService`, `ScopeSecurityService`, and `AuthController`.
-   - Implement `GlobalExceptionHandler` and env-guarded `BootstrapAdminRunner`.
-   - Run `mvn -pl backend test` to verify compilation, Flyway migrations against MySQL/Testcontainers, and Phase 1 security tests before starting Phase 2.
+- **Exact Stopping Point:** Phase 1 is complete, tested (`7/7` passing), and committed on `master`. No uncommitted code or broken tests exist.
+- **Next Exact Task (Start of Phase 2):**
+  1. Inspect `V1__baseline_schema.sql` lines 65–205 (`colleges`, `campuses`, `departments`, `offices`, `programmes`, `academic_years`, `semesters`, `sections`, `classrooms`, `laboratories`).
+  2. Implement `institution/` package in `backend/` (JPA entities, Spring Data repositories, validated DTOs, `@Transactional` services with `AuditService` logging and archive/restore flows, and thin REST controllers protected by `@perm.has(...)` + `@perm.canAccessDepartment(...)`).
+  3. Write unit + MySQL integration tests verifying Principal vs Registrar vs Super Admin separation and department scoping, run `mvn -pl backend test`, and update living docs before Phase 3.
