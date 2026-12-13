@@ -91,4 +91,23 @@ class DesktopApiClientTest {
         assertThrows(IllegalArgumentException.class, () -> DesktopApiClient.simulatorPayload(12, List.of(
                 new DesktopApiClient.SimulatorSubject("INVALID", Double.NaN, 85, true))));
     }
+
+    @Test
+    void studentDisplayRecordsWhitelistParentAndSelfFields() {
+        Map<String, Object> response = Map.of(
+                "fullName", "Student Name",
+                "usn", "4KV22CS001",
+                "departmentCode", "CSE",
+                "currentSemester", 6,
+                "guardianPhone", "private",
+                "studentId", 42);
+
+        Map<String, Object> parentRecord = DesktopApiClient.parentStudentDisplayRecord(response);
+        Map<String, Object> ownRecord = DesktopApiClient.ownStudentDisplayRecord(response);
+
+        assertEquals("Student Name", parentRecord.get("fullName"));
+        assertFalse(parentRecord.containsKey("guardianPhone"));
+        assertFalse(parentRecord.containsKey("studentId"));
+        assertFalse(ownRecord.containsKey("guardianPhone"));
+    }
 }

@@ -12,6 +12,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -108,6 +109,14 @@ public class DesktopApiClient {
         Map<String, Object> response = getMap("/api/v1/notifications?page=" + page
                 + "&size=30&unreadOnly=" + unreadOnly);
         return parseNotificationPage(response);
+    }
+
+    public Map<String, Object> myStudentProfile() throws IOException, InterruptedException {
+        return getMap("/api/v1/students/me");
+    }
+
+    public List<Map<String, Object>> linkedStudents() throws IOException, InterruptedException {
+        return getList("/api/v1/students/parent/linked");
     }
 
     public Map<String, Object> markNotificationRead(long notificationId) throws IOException, InterruptedException {
@@ -289,6 +298,27 @@ public class DesktopApiClient {
                     "passed", subject.passed());
         }).toList();
         return Map.of("schemeVersionId", schemeVersionId, "subjects", values);
+    }
+
+    static Map<String, Object> ownStudentDisplayRecord(Map<String, Object> student) {
+        return selectFields(student, List.of("fullName", "admissionNumber", "usn", "departmentCode",
+                "programmeCode", "schemeCode", "admissionYear", "currentSemester", "currentSectionCode",
+                "studentStatus", "hostelResident"));
+    }
+
+    static Map<String, Object> parentStudentDisplayRecord(Map<String, Object> student) {
+        return selectFields(student, List.of("fullName", "usn", "programmeCode", "departmentCode",
+                "currentSemester", "currentSectionCode", "studentStatus"));
+    }
+
+    private static Map<String, Object> selectFields(Map<String, Object> source, List<String> fields) {
+        Map<String, Object> selected = new LinkedHashMap<>();
+        fields.forEach(field -> {
+            if (source.containsKey(field)) {
+                selected.put(field, source.get(field));
+            }
+        });
+        return Collections.unmodifiableMap(selected);
     }
 
     record NotificationPage(List<Map<String, Object>> notifications, int totalPages, long totalElements) {}

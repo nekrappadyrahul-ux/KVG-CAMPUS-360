@@ -116,6 +116,11 @@ recipient-checked `POST /api/v1/announcements/{id}/read` workflow. The view
 supports pagination, search, and acknowledgement when required, while
 discarding author and college identifiers from displayed feed data.
 
+JavaFX batch 3 adds the permission-gated self-profile and verified-parent
+routes (`GET /api/v1/students/me` and `/api/v1/students/parent/linked`).
+Parent-facing rows are restricted to academic summary fields and omit
+student, guardian, and contact identifiers.
+
 ## Backend gaps that block complete workflows
 
 - Role-specific dashboards/aggregates for principal, registrar, HOD, faculty,

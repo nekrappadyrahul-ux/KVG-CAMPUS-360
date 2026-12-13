@@ -6,7 +6,9 @@ import java.util.Objects;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.collections.ObservableList;
 import javafx.collections.FXCollections;
+import javafx.collections.transformation.FilteredList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -135,6 +137,12 @@ public class KvgCampusDesktopApp extends Application {
         ticketsBtn.setOnAction(e -> loadServiceRequestsView());
         notificationsBtn.setOnAction(e -> loadNotificationsView());
         sidebar.getChildren().addAll(dashBtn, vtuBtn, searchBtn, ticketsBtn, notificationsBtn);
+        if (apiClient.hasAnyPermission("STUDENT_READ_OWN", "PARENT_READ_LINKED")) {
+            Button studentBtn = navButton(apiClient.hasAnyPermission("STUDENT_READ_OWN")
+                    ? "My Student Record" : "Linked Students");
+            studentBtn.setOnAction(e -> loadStudentWorkspace());
+            sidebar.getChildren().add(studentBtn);
+        }
         if (apiClient.hasAnyPermission("PLATFORM_MANAGE", "BACKUP_MANAGE", "AUDIT_READ")) {
             Button healthBtn = navButton("System Health");
             healthBtn.setOnAction(e -> loadSystemHealthView());
@@ -361,6 +369,100 @@ public class KvgCampusDesktopApp extends Application {
         }).start());
         box.getChildren().addAll(new Label("Global Search"), q, btn, output);
         mainShell.setCenter(box);
+    }
+
+    private void loadStudentWorkspace() {
+        boolean canReadOwn = apiClient.hasAnyPermission("STUDENT_READ_OWN");
+        boolean canReadLinked = apiClient.hasAnyPermission("PARENT_READ_LINKED");
+        if (!canReadOwn && !canReadLinked) {
+            loadDashboardView();
+            return;
+        }
+
+        VBox box = new VBox(10);
+        box.setPadding(new Insets(20));
+        box.getChildren().add(new Label(canReadOwn ? "My Student Record" : "Linked Students"));
+
+        if (canReadOwn) {
+            Label ownStatus = new Label("Loading your student record...");
+            TextArea ownRecord = new TextArea();
+            ownRecord.setEditable(false);
+            ownRecord.setPrefRowCount(8);
+            box.getChildren().addAll(new Label("My record"), ownStatus, ownRecord);
+            new Thread(() -> {
+                try {
+                    Map<String, Object> profile = DesktopApiClient.ownStudentDisplayRecord(apiClient.myStudentProfile());
+                    Platform.runLater(() -> {
+                        ownRecord.setText(formatStudentRecord(profile));
+                        ownStatus.setText("Student record loaded from the backend.");
+                    });
+                } catch (Exception ex) {
+                    Platform.runLater(() -> ownStatus.setText("Student record could not be loaded: " + ex.getMessage()));
+                }
+            }).start();
+        }
+
+        if (canReadLinked) {
+            Label linkedStatus = new Label("Loading verified linked students...");
+            TextField search = new TextField();
+            search.setPromptText("Search linked students");
+            TableView<Map<String, Object>> table = new TableView<>();
+            table.getColumns().add(mapColumn("Student", "fullName"));
+            table.getColumns().add(mapColumn("USN", "usn"));
+            table.getColumns().add(mapColumn("Programme", "programmeCode"));
+            table.getColumns().add(mapColumn("Department", "departmentCode"));
+            table.getColumns().add(mapColumn("Semester", "currentSemester"));
+            table.getColumns().add(mapColumn("Section", "currentSectionCode"));
+            table.getColumns().add(mapColumn("Status", "studentStatus"));
+            table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+            ObservableList<Map<String, Object>> rows = FXCollections.observableArrayList();
+            FilteredList<Map<String, Object>> filteredRows = new FilteredList<>(rows, row -> true);
+            table.setItems(filteredRows);
+            search.textProperty().addListener((observable, oldValue, query) -> {
+                String normalized = query == null ? "" : query.trim().toLowerCase(java.util.Locale.ROOT);
+                filteredRows.setPredicate(row -> normalized.isEmpty() || row.values().stream()
+                        .filter(Objects::nonNull)
+                        .anyMatch(value -> value.toString().toLowerCase(java.util.Locale.ROOT).contains(normalized)));
+            });
+            box.getChildren().addAll(new Label("Verified linked students"), search, linkedStatus, table);
+            VBox.setVgrow(table, Priority.ALWAYS);
+            new Thread(() -> {
+                try {
+                    List<Map<String, Object>> linked = apiClient.linkedStudents().stream()
+                            .map(DesktopApiClient::parentStudentDisplayRecord)
+                            .toList();
+                    Platform.runLater(() -> {
+                        rows.setAll(linked);
+                        linkedStatus.setText(linked.isEmpty() ? "No verified linked student records are available."
+                                : linked.size() + " verified linked student(s)");
+                    });
+                } catch (Exception ex) {
+                    Platform.runLater(() -> linkedStatus.setText(
+                            "Linked student records could not be loaded: " + ex.getMessage()));
+                }
+            }).start();
+        }
+
+        mainShell.setCenter(box);
+    }
+
+    private static String formatStudentRecord(Map<String, Object> profile) {
+        StringBuilder text = new StringBuilder();
+        profile.forEach((field, value) -> text.append(switch (field) {
+            case "fullName" -> "Name";
+            case "admissionNumber" -> "Admission number";
+            case "usn" -> "USN";
+            case "departmentCode" -> "Department";
+            case "programmeCode" -> "Programme";
+            case "schemeCode" -> "Scheme";
+            case "admissionYear" -> "Admission year";
+            case "currentSemester" -> "Current semester";
+            case "currentSectionCode" -> "Section";
+            case "studentStatus" -> "Status";
+            case "hostelResident" -> "Hostel resident";
+            default -> field;
+        }).append(": ").append(value == null ? "" : value).append("\n"));
+        return text.toString();
     }
 
     private void loadNotificationsView() {
