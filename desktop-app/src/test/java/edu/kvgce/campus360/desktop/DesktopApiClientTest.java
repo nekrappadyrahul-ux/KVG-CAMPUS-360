@@ -126,4 +126,28 @@ class DesktopApiClientTest {
         assertFalse(display.containsKey("studentId"));
         assertFalse(display.containsKey("mentorUserId"));
     }
+
+    @Test
+    void parsesPagedAnnouncementFeedAndFiltersSensitiveFields() throws IOException {
+        Map<String, Object> response = Map.of(
+                "content", List.of(Map.of(
+                        "id", 7,
+                        "title", "Exam update",
+                        "acknowledgementRequired", true,
+                        "authorUserId", 80,
+                        "collegeId", 2)),
+                "page", Map.of("totalPages", 3, "totalElements", 41));
+
+        DesktopApiClient.AnnouncementPage page = DesktopApiClient.parseAnnouncementPage(response);
+
+        assertEquals(1, page.announcements().size());
+        assertEquals("Exam update", page.announcements().get(0).get("title"));
+        assertFalse(page.announcements().get(0).containsKey("authorUserId"));
+        assertFalse(page.announcements().get(0).containsKey("collegeId"));
+        assertEquals(3, page.totalPages());
+        assertEquals(41, page.totalElements());
+        assertThrows(IOException.class, () -> DesktopApiClient.parseAnnouncementPage(Map.of(
+                "content", List.of("invalid"),
+                "page", Map.of("totalPages", 1, "totalElements", 1))));
+    }
 }

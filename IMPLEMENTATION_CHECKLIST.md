@@ -113,5 +113,6 @@ Legend: `[x]` Completed | `[-]` In Progress / Partially Completed | `[ ]` Not St
 - [x] Vaadin batch 7: add recipient-scoped announcements with pagination, search, read/acknowledge actions; focused web tests passed (2/2).
 - [x] JavaFX batch 3: add permission-gated own-student and verified-parent workspaces with sanitized fields (`DesktopApiClientTest`: 6/6).
 - [x] JavaFX batch 4: add permission-gated active mentor workspace with searchable, sanitized mentee assignments (`DesktopApiClientTest`: 7/7).
+- [x] JavaFX batch 5: add recipient-scoped announcement feed with pagination and backend read/acknowledge actions (`DesktopApiClientTest`: 8/8).
 - [ ] Implement permission-aware Vaadin dashboards and ERP workflows in tested batches.
 - [ ] Expand JavaFX workflows using only existing authorized backend REST APIs.

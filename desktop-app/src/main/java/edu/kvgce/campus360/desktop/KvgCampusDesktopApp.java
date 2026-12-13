@@ -131,12 +131,14 @@ public class KvgCampusDesktopApp extends Application {
         Button searchBtn = navButton("Global Search");
         Button ticketsBtn = navButton("Service Requests");
         Button notificationsBtn = navButton("Notifications");
+        Button announcementsBtn = navButton("Announcements");
         dashBtn.setOnAction(e -> loadDashboardView());
         vtuBtn.setOnAction(e -> loadVtuCalculatorView());
         searchBtn.setOnAction(e -> loadSearchView());
         ticketsBtn.setOnAction(e -> loadServiceRequestsView());
         notificationsBtn.setOnAction(e -> loadNotificationsView());
-        sidebar.getChildren().addAll(dashBtn, vtuBtn, searchBtn, ticketsBtn, notificationsBtn);
+        announcementsBtn.setOnAction(e -> loadAnnouncementsView());
+        sidebar.getChildren().addAll(dashBtn, vtuBtn, searchBtn, ticketsBtn, announcementsBtn, notificationsBtn);
         if (apiClient.hasAnyPermission("STUDENT_READ_OWN", "PARENT_READ_LINKED")) {
             Button studentBtn = navButton(apiClient.hasAnyPermission("STUDENT_READ_OWN")
                     ? "My Student Record" : "Linked Students");
@@ -529,6 +531,19 @@ public class KvgCampusDesktopApp extends Application {
         inbox.loadPage(0);
     }
 
+    private void loadAnnouncementsView() {
+        VBox box = new VBox(10);
+        box.setPadding(new Insets(20));
+        Label title = new Label("Announcements");
+        title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #0f2d5c;");
+        AnnouncementInboxController inbox = new AnnouncementInboxController();
+        box.getChildren().addAll(title, inbox.filters(), inbox.statusLabel(), inbox.table(),
+                inbox.actions(), inbox.pagination());
+        VBox.setVgrow(inbox.table(), Priority.ALWAYS);
+        mainShell.setCenter(box);
+        inbox.loadPage(0);
+    }
+
     private void loadSystemHealthView() {
         VBox box = new VBox(10);
         box.setPadding(new Insets(20));
@@ -608,6 +623,137 @@ public class KvgCampusDesktopApp extends Application {
         );
         return List.of("SUPER_ADMIN", "PRINCIPAL", "REGISTRAR", "HOD", "FACULTY", "MENTOR", "STUDENT", "PARENT")
                 .stream().filter(roles::contains).map(titles::get).findFirst().orElse("My Dashboard");
+    }
+
+    private final class AnnouncementInboxController {
+
+        private final TextField search = new TextField();
+        private final TableView<Map<String, Object>> table = new TableView<>();
+        private final Label status = new Label();
+        private final Label pageStatus = new Label();
+        private final ObservableList<Map<String, Object>> rows = FXCollections.observableArrayList();
+        private final FilteredList<Map<String, Object>> filteredRows = new FilteredList<>(rows, row -> true);
+        private final Button previous = new Button("Previous");
+        private final Button next = new Button("Next");
+        private final Button markRead = new Button("Mark selected as read");
+        private int page;
+        private int totalPages;
+
+        private AnnouncementInboxController() {
+            search.setPromptText("Search announcements");
+            search.textProperty().addListener((observable, oldValue, query) -> applyFilter(query));
+            table.setItems(filteredRows);
+            table.getColumns().add(mapColumn("Published", "publishAt"));
+            table.getColumns().add(mapColumn("Title", "title"));
+            table.getColumns().add(mapColumn("Category", "category"));
+            table.getColumns().add(mapColumn("Priority", "priority"));
+            table.getColumns().add(mapColumn("Message", "message"));
+            table.getColumns().add(mapColumn("Read", "readAt"));
+            table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+            previous.setOnAction(event -> loadPage(page - 1));
+            next.setOnAction(event -> loadPage(page + 1));
+            markRead.setOnAction(event -> markSelected());
+            table.getSelectionModel().selectedItemProperty().addListener(
+                    (observable, oldValue, selected) -> updateAction(selected));
+            updateAction(null);
+        }
+
+        private HBox filters() {
+            Button refresh = new Button("Refresh");
+            refresh.setOnAction(event -> loadPage(page));
+            return new HBox(10, search, refresh);
+        }
+
+        private Label statusLabel() { return status; }
+        private TableView<Map<String, Object>> table() { return table; }
+        private HBox actions() { return new HBox(10, markRead); }
+        private HBox pagination() { return new HBox(10, previous, pageStatus, next); }
+
+        private void loadPage(int requestedPage) {
+            page = requestedPage;
+            int requested = requestedPage;
+            status.setText("Loading announcements...");
+            updatePager();
+            new Thread(() -> {
+                try {
+                    DesktopApiClient.AnnouncementPage result = apiClient.myAnnouncements(requested, 20);
+                    Platform.runLater(() -> {
+                        if (page != requested) {
+                            return;
+                        }
+                        totalPages = result.totalPages();
+                        if (totalPages > 0 && page >= totalPages) {
+                            loadPage(totalPages - 1);
+                            return;
+                        }
+                        rows.setAll(result.announcements());
+                        status.setText(result.totalElements() + " announcement(s)");
+                        applyFilter(search.getText());
+                        updatePager();
+                    });
+                } catch (Exception ex) {
+                    Platform.runLater(() -> {
+                        if (page != requested) {
+                            return;
+                        }
+                        rows.clear();
+                        status.setText("Announcements could not be loaded: " + ex.getMessage());
+                        totalPages = 0;
+                        updatePager();
+                    });
+                }
+            }).start();
+        }
+
+        private void applyFilter(String query) {
+            String normalized = query == null ? "" : query.trim().toLowerCase(java.util.Locale.ROOT);
+            filteredRows.setPredicate(row -> normalized.isEmpty()
+                    || List.of("title", "message", "category", "priority").stream()
+                    .map(row::get)
+                    .filter(Objects::nonNull)
+                    .anyMatch(value -> value.toString().toLowerCase(java.util.Locale.ROOT).contains(normalized)));
+        }
+
+        private void updateAction(Map<String, Object> selected) {
+            boolean needsAcknowledgement = selected != null
+                    && Boolean.TRUE.equals(selected.get("acknowledgementRequired"))
+                    && selected.get("acknowledgedAt") == null;
+            boolean alreadyComplete = selected != null && selected.get("readAt") != null && !needsAcknowledgement;
+            markRead.setText(needsAcknowledgement ? "Acknowledge selected"
+                    : "Mark selected as read");
+            markRead.setDisable(selected == null || alreadyComplete);
+        }
+
+        private void markSelected() {
+            Map<String, Object> selected = table.getSelectionModel().getSelectedItem();
+            if (selected == null || !(selected.get("id") instanceof Number id)) {
+                status.setText("Select a valid announcement first.");
+                return;
+            }
+            boolean acknowledge = Boolean.TRUE.equals(selected.get("acknowledgementRequired"))
+                    && selected.get("acknowledgedAt") == null;
+            markRead.setDisable(true);
+            new Thread(() -> {
+                try {
+                    apiClient.markAnnouncementRead(id.longValue(), acknowledge);
+                    Platform.runLater(() -> {
+                        status.setText(acknowledge ? "Announcement acknowledged." : "Announcement marked as read.");
+                        loadPage(page);
+                    });
+                } catch (Exception ex) {
+                    Platform.runLater(() -> {
+                        status.setText("Announcement status could not be updated: " + ex.getMessage());
+                        updateAction(selected);
+                    });
+                }
+            }).start();
+        }
+
+        private void updatePager() {
+            previous.setDisable(totalPages == 0 || page <= 0);
+            next.setDisable(totalPages == 0 || page + 1 >= totalPages);
+            pageStatus.setText(totalPages == 0 ? "No pages" : "Page " + (page + 1) + " of " + totalPages);
+        }
     }
 
     private final class NotificationInboxController {

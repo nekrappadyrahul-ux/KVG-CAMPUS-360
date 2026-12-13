@@ -125,6 +125,10 @@ JavaFX batch 4 consumes the mentor-scoped `/api/v1/mentors/my-mentees`
 endpoint only when `STUDENT_READ_MENTEES` is present and filters the displayed
 rows to assignment/student summary fields.
 
+JavaFX batch 5 uses the recipient-filtered announcement feed and read/
+acknowledgement endpoints, with paginated results and a display-field
+whitelist matching the Vaadin feed.
+
 ## Backend gaps that block complete workflows
 
 - Role-specific dashboards/aggregates for principal, registrar, HOD, faculty,

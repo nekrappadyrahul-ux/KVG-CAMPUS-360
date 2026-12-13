@@ -123,6 +123,22 @@ public class DesktopApiClient {
         return getList("/api/v1/mentors/my-mentees");
     }
 
+    public AnnouncementPage myAnnouncements(int page, int size) throws IOException, InterruptedException {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new IllegalArgumentException("Announcement page or size is invalid");
+        }
+        return parseAnnouncementPage(getMap("/api/v1/announcements/my-feed?page=" + page + "&size=" + size));
+    }
+
+    public Map<String, Object> markAnnouncementRead(long announcementId, boolean acknowledge)
+            throws IOException, InterruptedException {
+        if (announcementId < 1) {
+            throw new IllegalArgumentException("Announcement identifier must be positive");
+        }
+        return postJson("/api/v1/announcements/" + announcementId + "/read?acknowledge=" + acknowledge,
+                Map.of(), true);
+    }
+
     public Map<String, Object> markNotificationRead(long notificationId) throws IOException, InterruptedException {
         HttpRequest req = HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl + "/api/v1/notifications/" + notificationId + "/read"))
@@ -320,6 +336,31 @@ public class DesktopApiClient {
                 "effectiveFrom", "effectiveTo", "active"));
     }
 
+    static AnnouncementPage parseAnnouncementPage(Map<String, Object> response) throws IOException {
+        Object content = response.get("content");
+        Object pageInfo = response.get("page");
+        if (!(content instanceof List<?> rows) || !(pageInfo instanceof Map<?, ?> metadata)
+                || !(metadata.get("totalPages") instanceof Number pages)
+                || !(metadata.get("totalElements") instanceof Number totalElements)) {
+            throw new IOException("Backend returned an invalid paginated announcement response");
+        }
+        List<Map<String, Object>> announcements = new ArrayList<>();
+        for (Object row : rows) {
+            if (!(row instanceof Map<?, ?> values)) {
+                throw new IOException("Backend returned an invalid announcement entry");
+            }
+            Map<String, Object> source = new LinkedHashMap<>();
+            values.forEach((key, value) -> {
+                if (key instanceof String field) {
+                    source.put(field, value);
+                }
+            });
+            announcements.add(selectFields(source, List.of("id", "title", "message", "category", "priority",
+                    "pinned", "acknowledgementRequired", "publishAt", "readAt", "acknowledgedAt")));
+        }
+        return new AnnouncementPage(List.copyOf(announcements), pages.intValue(), totalElements.longValue());
+    }
+
     private static Map<String, Object> selectFields(Map<String, Object> source, List<String> fields) {
         Map<String, Object> selected = new LinkedHashMap<>();
         fields.forEach(field -> {
@@ -331,6 +372,8 @@ public class DesktopApiClient {
     }
 
     record NotificationPage(List<Map<String, Object>> notifications, int totalPages, long totalElements) {}
+
+    record AnnouncementPage(List<Map<String, Object>> announcements, int totalPages, long totalElements) {}
 
     record SimulatorSubject(String subjectCode, double credits, double totalMarks, boolean passed) {}
 
