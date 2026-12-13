@@ -82,6 +82,11 @@ verified linked students. These screens call only `/students/me` and
 `/students/parent/linked`, and the parent table intentionally omits personal
 contact and birth-date fields returned in the DTO.
 
+Batch 3 adds the authenticated notification inbox using the actual
+`GET /api/v1/notifications` paged endpoint and `POST
+/api/v1/notifications/{id}/read`; the backend scopes notification listing to
+the current account and verifies ownership before marking an item read.
+
 ## Backend gaps that block complete workflows
 
 - Role-specific dashboards/aggregates for principal, registrar, HOD, faculty,

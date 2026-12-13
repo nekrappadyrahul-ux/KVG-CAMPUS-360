@@ -22,6 +22,7 @@
 - Vaadin batch 1: login now consumes the backend's nested `user.roles` and `user.permissions`; dashboard metrics remain server-scoped; system-health navigation is shown only for `PLATFORM_MANAGE`, `BACKUP_MANAGE`, or `AUDIT_READ`.
 - Added a live system-health view for database status and recent migrations. The backend's unconditional `backupDirectoryConfigured` response is intentionally not displayed.
 - Vaadin batch 2: added a student self-record view and verified-parent linked-student list/search, using only `/api/v1/students/me` and `/api/v1/students/parent/linked`; no client-supplied student identifiers are used.
+- Vaadin batch 3: added a paginated, searchable notification inbox with unread filtering and server-authorized mark-read actions; corrected the client from the nonexistent `/notifications/my` route to `/api/v1/notifications`.
 - Remaining: implement additional permission-gated Vaadin workflows in batches, expand JavaFX REST workflows, and address backend gaps only through separately authorized backend work.
 
 ## 2. Completed Work (Phases 0 & 1)

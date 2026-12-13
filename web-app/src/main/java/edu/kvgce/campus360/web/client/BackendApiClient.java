@@ -149,8 +149,23 @@ public class BackendApiClient {
         return postMap("/api/v1/vtu/calculator/simulate", payload);
     }
 
-    public List<Map<String, Object>> myNotifications() {
-        return getList("/api/v1/notifications/my");
+    public Map<String, Object> myNotifications(int page, boolean unreadOnly) {
+        if (page < 0) {
+            throw new IllegalArgumentException("Notification page must not be negative");
+        }
+        return getMap("/api/v1/notifications?page=" + page + "&size=30&unreadOnly=" + unreadOnly);
+    }
+
+    public Map<String, Object> markNotificationRead(long notificationId) {
+        Map<String, Object> response = restClient.post()
+                .uri("/api/v1/notifications/" + notificationId + "/read")
+                .header("Authorization", "Bearer " + requireToken())
+                .retrieve()
+                .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+        if (response == null) {
+            throw new IllegalStateException("Backend returned an empty notification response");
+        }
+        return response;
     }
 
     public List<Map<String, Object>> myServiceRequests() {
