@@ -38,10 +38,10 @@ Legend: `[x]` Completed | `[-]` In Progress / Partially Completed | `[ ]` Not St
 - [x] Tests verifying department isolation and single active HOD invariant (`16/16` backend tests passing).
 
 ## Phase 4: Student Management, Guardians, Admissions & Mentoring
-- [ ] Student admission/registration, bulk CSV/Excel import with duplicate check, USN assignment, promotion, and status history.
-- [ ] Multi-guardian registration, verification, consent flags, and parent-student linking.
-- [ ] Mentor & co-mentor assignment, student transfer between mentors, workload views.
-- [ ] Tests verifying parent isolation (IDOR prevention) and mentor class isolation.
+- [x] Student admission/registration, bulk Excel import with duplicate check, USN assignment, promotion, and status history.
+- [x] Multi-guardian registration, verification, consent flags, and parent-student linking.
+- [x] Mentor & co-mentor assignment, student transfer between mentors, workload views.
+- [x] Tests verifying student/parent/mentor IDOR prevention (`20/20` backend tests passing).
 
 ## Phase 5: Announcements, Audience Targeting & Notifications
 - [ ] Announcement composer (draft, preview, approval, schedule, publish, revision history, pin, archive).

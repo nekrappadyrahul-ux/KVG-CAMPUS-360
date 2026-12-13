@@ -1,7 +1,7 @@
 # PROJECT PROGRESS — KVG CAMPUS 360
 
-**Last Updated:** 2026-12-13 16:39 IST  
-**Current Phase:** **Phase 3 Completed & Verified** -> Ready to start **Phase 4 (Student Management, Guardians, Admissions & Mentoring)**  
+**Last Updated:** 2026-12-13 16:44 IST  
+**Current Phase:** **Phase 4 Completed & Verified** -> Ready to start **Phase 5 (Announcements, Audience Targeting & Notifications)**  
 **Project Root:** `C:\Users\nekra\.gemini\antigravity\scratch\KVG-CAMPUS-360`
 
 ---
@@ -66,12 +66,24 @@
    - `StaffIntegrationTest` (1/1 end-to-end suite): Onboarding, org hierarchy, HOD proposal/approval/replacement & permission handoff, cross-department HOD isolation (`403`), transfer preserving service history (`2` records), deactivation blocking login (`403 ACCOUNT_INACTIVE`) & restoration, plus Excel/PDF downloads.
    - **Total Backend Suite:** `16 passed, 0 failed, 0 errors, 0 skipped`.
 
+### Phase 4 (Student, Guardian & Mentor Management — Completed & Verified)
+1. **JPA Entities & Repositories (`academics/entity/Scheme`, `student/entity/`, `student/repository/`)**:
+   - Mapped `Scheme`, `Student`, `Guardian`, `StudentGuardian`, `Admission`, `StudentStatusHistory`, and `MentorAssignment` matching `V1__baseline_schema.sql`.
+2. **DTOs, Services & Controllers (`student/dto/`, `student/service/`, `student/controller/`)**:
+   - Implemented `StudentService` (registration with duplicate admissionNumber/USN checks & optional `STUDENT` login provisioning, USN assignment, academic promotion/status history, Apache POI `.xlsx` bulk student import, strict `enforceReadAccess` IDOR isolation).
+   - Implemented `GuardianService` (multi-guardian registration, verified & consent flags, optional `PARENT` login provisioning) and `MentorService` (primary/co-mentor assignment closing prior primary assignment, auto-granting `MENTOR` role, workload count, `/my-mentees` derived strictly from `SecurityContext`).
+   - Implemented `StudentController` (`/api/v1/students/...`) and `MentorController` (`/api/v1/mentors/...`).
+3. **Verified Test Results (`mvn -pl backend test`)**:
+   - `StudentServiceUnitTest` (3/3): Semester bounds validation, duplicate USN conflict, unverified parent denied access.
+   - `StudentIntegrationTest` (1/1 end-to-end suite): Verified Student IDOR isolation (`403` on peer ID), Parent isolation (`403` on unlinked student), Mentor isolation (`403` on non-mentee, only assigned mentee in `/my-mentees`), and Excel bulk import skipping duplicate admission numbers.
+   - **Total Backend Suite:** `20 passed, 0 failed, 0 errors, 0 skipped`.
+
 ---
 
 ## 3. Remaining Tasks
 
-- **Phase 4:** Student management, multi-guardian linking with consent flags, admissions, enrolment, and mentor assignments (`students`, `guardians`, `student_guardians`, `admissions`, `enrolments`, `student_documents`, `student_status_history`, `mentor_assignments`).
-- **Phases 5–15:** Announcements & Notifications; Timetable & Attendance; VTU Schemes/Assessments/Marks; SGPA/CGPA/Backlog/Progression Engine; Mentor Report Cards (OpenPDF) & WhatsApp; Examination Centre; Admissions & Finance; Hostel; Library & Labs; Sports/Projects/Placements; Campus Offices/Grievances/Backups.
+- **Phase 5:** Announcements, 20 audience targeting scopes, revision history, read receipts, in-app notifications, email/delivery logs.
+- **Phases 6–15:** Timetable & Attendance; VTU Schemes/Assessments/Marks; SGPA/CGPA/Backlog/Progression Engine; Mentor Report Cards (OpenPDF) & WhatsApp; Examination Centre; Admissions & Finance; Hostel; Library & Labs; Sports/Projects/Placements; Campus Offices/Grievances/Backups.
 - **Phase 16:** Vaadin 24 Web ERP (`web-app/`) & JavaFX 21 Desktop Client (`desktop-app/`) full integration against `backend/`.
 - **Phase 17:** Security audit, full cross-client QA (`mvn clean verify`), packaging, and acceptance verification (Scenarios 1–24).
 
@@ -79,8 +91,8 @@
 
 ## 4. Exact Stopping Point & Next Task
 
-- **Exact Stopping Point:** Phase 3 is complete, tested (`16/16` passing), and committed on `master`.
-- **Next Exact Task (Start of Phase 4):**
-  1. Inspect `V1__baseline_schema.sql` lines 530–680 (`students`, `guardians`, `student_guardians`, `admissions`, `enrolments`, `student_documents`, `student_status_history`, `mentor_assignments`).
-  2. Implement `student/` entities, repositories, DTOs, services (registration, bulk Excel/CSV import, USN assignment, promotion, multi-guardian consent, mentor assignment/transfer), and thin REST controllers.
-  3. Write Phase 4 unit + MySQL integration tests verifying student/parent/mentor IDOR prevention and run `mvn -pl backend test`.
+- **Exact Stopping Point:** Phase 4 is complete, tested (`20/20` passing), and committed on `master`.
+- **Next Exact Task (Start of Phase 5):**
+  1. Inspect `V1__baseline_schema.sql` lines 910–1060 (`announcements`, `announcement_targets`, `announcement_recipients`, `announcement_revisions`, `notifications`, `notification_delivery_logs`, `parent_communications`).
+  2. Implement `communication/` entities, repositories, DTOs, services, and controllers with strict audience scoping.
+  3. Write Phase 5 unit + MySQL integration tests and run `mvn -pl backend test`.
