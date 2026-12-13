@@ -112,5 +112,6 @@ Legend: `[x]` Completed | `[-]` In Progress / Partially Completed | `[ ]` Not St
 - [x] JavaFX batch 2: replace VTU sample IDs/subjects with backend scheme/version selectors and validated multi-subject SGPA simulator (`DesktopApiClientTest`: 5/5).
 - [x] Vaadin batch 7: add recipient-scoped announcements with pagination, search, read/acknowledge actions; focused web tests passed (2/2).
 - [x] JavaFX batch 3: add permission-gated own-student and verified-parent workspaces with sanitized fields (`DesktopApiClientTest`: 6/6).
+- [x] JavaFX batch 4: add permission-gated active mentor workspace with searchable, sanitized mentee assignments (`DesktopApiClientTest`: 7/7).
 - [ ] Implement permission-aware Vaadin dashboards and ERP workflows in tested batches.
 - [ ] Expand JavaFX workflows using only existing authorized backend REST APIs.

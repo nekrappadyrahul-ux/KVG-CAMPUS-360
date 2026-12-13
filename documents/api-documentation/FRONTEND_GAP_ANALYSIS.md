@@ -121,6 +121,10 @@ routes (`GET /api/v1/students/me` and `/api/v1/students/parent/linked`).
 Parent-facing rows are restricted to academic summary fields and omit
 student, guardian, and contact identifiers.
 
+JavaFX batch 4 consumes the mentor-scoped `/api/v1/mentors/my-mentees`
+endpoint only when `STUDENT_READ_MENTEES` is present and filters the displayed
+rows to assignment/student summary fields.
+
 ## Backend gaps that block complete workflows
 
 - Role-specific dashboards/aggregates for principal, registrar, HOD, faculty,

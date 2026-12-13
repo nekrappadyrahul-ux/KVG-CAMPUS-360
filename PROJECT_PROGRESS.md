@@ -30,6 +30,7 @@
 - JavaFX batch 2: replaced hard-coded VTU scheme/subject examples with backend-loaded scheme selectors, validated multi-subject SGPA inputs, and backend-returned calculation breakdown; desktop tests pass (5/5).
 - Vaadin batch 7: added the authenticated, recipient-scoped announcement feed with pagination, search, mark-read and required acknowledgement; focused web tests pass (2/2).
 - JavaFX batch 3: added permission-gated student and verified-parent workspaces using `/students/me` and `/students/parent/linked`; student data is field-whitelisted for each audience; desktop tests pass (6/6).
+- JavaFX batch 4: added `STUDENT_READ_MENTEES`-gated active mentee search/table using `/api/v1/mentors/my-mentees`, with unrelated identifiers omitted; desktop tests pass (7/7).
 - Backend gap identified: department list/create endpoints accept `collegeId` without binding it to the caller's assignment; no department-management UI is exposed until the backend enforces that scope.
 - Remaining: implement additional permission-gated Vaadin workflows in batches, expand JavaFX REST workflows, and address backend gaps only through separately authorized backend work.
 

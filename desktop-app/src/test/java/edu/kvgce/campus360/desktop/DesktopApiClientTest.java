@@ -110,4 +110,20 @@ class DesktopApiClientTest {
         assertFalse(parentRecord.containsKey("studentId"));
         assertFalse(ownRecord.containsKey("guardianPhone"));
     }
+
+    @Test
+    void mentorAssignmentDisplayOmitsUnrelatedIdentifiers() {
+        Map<String, Object> response = Map.of(
+                "studentName", "Student Name",
+                "studentUsn", "4KV22CS001",
+                "assignmentType", "CLASS_MENTOR",
+                "studentId", 42,
+                "mentorUserId", 88);
+
+        Map<String, Object> display = DesktopApiClient.mentorAssignmentDisplayRecord(response);
+
+        assertEquals("Student Name", display.get("studentName"));
+        assertFalse(display.containsKey("studentId"));
+        assertFalse(display.containsKey("mentorUserId"));
+    }
 }

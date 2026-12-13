@@ -119,6 +119,10 @@ public class DesktopApiClient {
         return getList("/api/v1/students/parent/linked");
     }
 
+    public List<Map<String, Object>> myMentees() throws IOException, InterruptedException {
+        return getList("/api/v1/mentors/my-mentees");
+    }
+
     public Map<String, Object> markNotificationRead(long notificationId) throws IOException, InterruptedException {
         HttpRequest req = HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl + "/api/v1/notifications/" + notificationId + "/read"))
@@ -309,6 +313,11 @@ public class DesktopApiClient {
     static Map<String, Object> parentStudentDisplayRecord(Map<String, Object> student) {
         return selectFields(student, List.of("fullName", "usn", "programmeCode", "departmentCode",
                 "currentSemester", "currentSectionCode", "studentStatus"));
+    }
+
+    static Map<String, Object> mentorAssignmentDisplayRecord(Map<String, Object> assignment) {
+        return selectFields(assignment, List.of("studentName", "studentUsn", "assignmentType",
+                "effectiveFrom", "effectiveTo", "active"));
     }
 
     private static Map<String, Object> selectFields(Map<String, Object> source, List<String> fields) {

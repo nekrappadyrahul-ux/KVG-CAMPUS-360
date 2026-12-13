@@ -143,6 +143,11 @@ public class KvgCampusDesktopApp extends Application {
             studentBtn.setOnAction(e -> loadStudentWorkspace());
             sidebar.getChildren().add(studentBtn);
         }
+        if (apiClient.hasAnyPermission("STUDENT_READ_MENTEES")) {
+            Button mentorBtn = navButton("Mentor Dashboard");
+            mentorBtn.setOnAction(e -> loadMentorWorkspace());
+            sidebar.getChildren().add(mentorBtn);
+        }
         if (apiClient.hasAnyPermission("PLATFORM_MANAGE", "BACKUP_MANAGE", "AUDIT_READ")) {
             Button healthBtn = navButton("System Health");
             healthBtn.setOnAction(e -> loadSystemHealthView());
@@ -463,6 +468,52 @@ public class KvgCampusDesktopApp extends Application {
             default -> field;
         }).append(": ").append(value == null ? "" : value).append("\n"));
         return text.toString();
+    }
+
+    private void loadMentorWorkspace() {
+        if (!apiClient.hasAnyPermission("STUDENT_READ_MENTEES")) {
+            loadDashboardView();
+            return;
+        }
+        VBox box = new VBox(10);
+        box.setPadding(new Insets(20));
+        box.getChildren().add(new Label("Mentor Dashboard"));
+        Label status = new Label("Loading active mentees...");
+        TextField search = new TextField();
+        search.setPromptText("Search mentees");
+        TableView<Map<String, Object>> table = new TableView<>();
+        table.getColumns().add(mapColumn("Student", "studentName"));
+        table.getColumns().add(mapColumn("USN", "studentUsn"));
+        table.getColumns().add(mapColumn("Assignment", "assignmentType"));
+        table.getColumns().add(mapColumn("Effective from", "effectiveFrom"));
+        table.getColumns().add(mapColumn("Effective to", "effectiveTo"));
+        table.getColumns().add(mapColumn("Status", "active"));
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        ObservableList<Map<String, Object>> rows = FXCollections.observableArrayList();
+        FilteredList<Map<String, Object>> filteredRows = new FilteredList<>(rows, row -> true);
+        table.setItems(filteredRows);
+        search.textProperty().addListener((observable, oldValue, query) -> {
+            String normalized = query == null ? "" : query.trim().toLowerCase(java.util.Locale.ROOT);
+            filteredRows.setPredicate(row -> normalized.isEmpty() || row.values().stream()
+                    .filter(Objects::nonNull)
+                    .anyMatch(value -> value.toString().toLowerCase(java.util.Locale.ROOT).contains(normalized)));
+        });
+        box.getChildren().addAll(status, search, table);
+        VBox.setVgrow(table, Priority.ALWAYS);
+        mainShell.setCenter(box);
+        new Thread(() -> {
+            try {
+                List<Map<String, Object>> mentees = apiClient.myMentees().stream()
+                        .map(DesktopApiClient::mentorAssignmentDisplayRecord)
+                        .toList();
+                Platform.runLater(() -> {
+                    rows.setAll(mentees);
+                    status.setText("Active mentees: " + mentees.size());
+                });
+            } catch (Exception ex) {
+                Platform.runLater(() -> status.setText("Mentee list could not be loaded: " + ex.getMessage()));
+            }
+        }).start();
     }
 
     private void loadNotificationsView() {
