@@ -1,7 +1,7 @@
 # PROJECT PROGRESS — KVG CAMPUS 360
 
-**Last Updated:** 2026-12-13 16:44 IST  
-**Current Phase:** **Phase 4 Completed & Verified** -> Ready to start **Phase 5 (Announcements, Audience Targeting & Notifications)**  
+**Last Updated:** 2026-12-13 16:48 IST  
+**Current Phase:** **Phase 5 Completed & Verified** -> Ready to start **Phase 6 (Timetable, Attendance & Correction Workflow)**  
 **Project Root:** `C:\Users\nekra\.gemini\antigravity\scratch\KVG-CAMPUS-360`
 
 ---
@@ -78,12 +78,24 @@
    - `StudentIntegrationTest` (1/1 end-to-end suite): Verified Student IDOR isolation (`403` on peer ID), Parent isolation (`403` on unlinked student), Mentor isolation (`403` on non-mentee, only assigned mentee in `/my-mentees`), and Excel bulk import skipping duplicate admission numbers.
    - **Total Backend Suite:** `20 passed, 0 failed, 0 errors, 0 skipped`.
 
+### Phase 5 (Announcements, Audience Targeting & Notifications — Completed & Verified)
+1. **JPA Entities & Repositories (`communication/entity/`, `communication/repository/`)**:
+   - Mapped `Announcement`, `AnnouncementTarget`, `AnnouncementRecipient`, `AnnouncementRevision`, `Notification`, and `NotificationDeliveryLog` matching `V1__baseline_schema.sql`.
+2. **DTOs, Services & Controllers (`communication/dto/`, `communication/service/`, `communication/controller/`)**:
+   - Implemented `AudienceResolverService` supporting 20 audience targeting types (`ENTIRE_COLLEGE`, `DEPARTMENT`, `SECTION`, `HOSTEL_RESIDENTS`, `BOYS_HOSTEL`, `GIRLS_HOSTEL`, `INDIVIDUAL_STUDENT`, etc.) with `includeParents` consent filtering and strict mentor section isolation.
+   - Implemented `AnnouncementService` (draft/schedule/publish/archive, audience preview, immutable `AnnouncementRevision` edits, read/acknowledge tracking) and `NotificationService` (in-app notifications + JavaMail adapter with honest `DELIVERED`/`SENT`/`NOT_CONFIGURED`/`FAILED` logging).
+   - Implemented `AnnouncementController` (`/api/v1/announcements/...`) and `NotificationController` (`/api/v1/notifications/...`).
+3. **Verified Test Results (`mvn -pl backend test`)**:
+   - `AnnouncementServiceUnitTest` (2/2): Blocked mentor college-wide and unrelated-section publishing (`403`).
+   - `AnnouncementIntegrationTest` (1/1 end-to-end suite): Verified section-scoped mentor announcement + `includeParents=true` delivery, cross-section isolation (Section B excluded), revision history, read/acknowledgement, and college-wide notice delivery + notification feed.
+   - **Total Backend Suite:** `23 passed, 0 failed, 0 errors, 0 skipped`.
+
 ---
 
 ## 3. Remaining Tasks
 
-- **Phase 5:** Announcements, 20 audience targeting scopes, revision history, read receipts, in-app notifications, email/delivery logs.
-- **Phases 6–15:** Timetable & Attendance; VTU Schemes/Assessments/Marks; SGPA/CGPA/Backlog/Progression Engine; Mentor Report Cards (OpenPDF) & WhatsApp; Examination Centre; Admissions & Finance; Hostel; Library & Labs; Sports/Projects/Placements; Campus Offices/Grievances/Backups.
+- **Phase 6:** Timetable clash detection, class sessions, attendance marking, correction approval workflow, and attendance analytics.
+- **Phases 7–15:** VTU Schemes/Assessments/Marks; SGPA/CGPA/Backlog/Progression Engine; Mentor Report Cards (OpenPDF) & WhatsApp; Examination Centre; Admissions & Finance; Hostel; Library & Labs; Sports/Projects/Placements; Campus Offices/Grievances/Backups.
 - **Phase 16:** Vaadin 24 Web ERP (`web-app/`) & JavaFX 21 Desktop Client (`desktop-app/`) full integration against `backend/`.
 - **Phase 17:** Security audit, full cross-client QA (`mvn clean verify`), packaging, and acceptance verification (Scenarios 1–24).
 
@@ -91,8 +103,8 @@
 
 ## 4. Exact Stopping Point & Next Task
 
-- **Exact Stopping Point:** Phase 4 is complete, tested (`20/20` passing), and committed on `master`.
-- **Next Exact Task (Start of Phase 5):**
-  1. Inspect `V1__baseline_schema.sql` lines 910–1060 (`announcements`, `announcement_targets`, `announcement_recipients`, `announcement_revisions`, `notifications`, `notification_delivery_logs`, `parent_communications`).
-  2. Implement `communication/` entities, repositories, DTOs, services, and controllers with strict audience scoping.
-  3. Write Phase 5 unit + MySQL integration tests and run `mvn -pl backend test`.
+- **Exact Stopping Point:** Phase 5 is complete, tested (`23/23` passing), and committed on `master`.
+- **Next Exact Task (Start of Phase 6):**
+  1. Inspect `V1__baseline_schema.sql` lines 445–540 (`courses`, `subjects`, `subject_allocations`) and lines 717–790 (`class_sessions`, `attendance_records`, `attendance_corrections`, `attendance_approvals`).
+  2. Implement timetable slots + clash detection, attendance marking, correction requests & HOD approvals, and subject-wise attendance summaries.
+  3. Write Phase 6 unit + MySQL integration tests and run `mvn -pl backend test`.

@@ -44,10 +44,10 @@ Legend: `[x]` Completed | `[-]` In Progress / Partially Completed | `[ ]` Not St
 - [x] Tests verifying student/parent/mentor IDOR prevention (`20/20` backend tests passing).
 
 ## Phase 5: Announcements, Audience Targeting & Notifications
-- [ ] Announcement composer (draft, preview, approval, schedule, publish, revision history, pin, archive).
-- [ ] 20 audience targeting scopes (college, department, year, semester, section, parents, hostels, custom).
-- [ ] Read receipts, acknowledgements, in-app notification bell, JavaMail adapter, and delivery logs.
-- [ ] Tests verifying section-scoped mentor announcements never leak to other sections.
+- [x] Announcement composer (draft, preview, approval, schedule, publish, revision history, pin, archive).
+- [x] 20 audience targeting scopes (college, department, year, semester, section, parents, hostels, custom).
+- [x] Read receipts, acknowledgements, in-app notification bell, JavaMail adapter, and honest delivery logs.
+- [x] Tests verifying section-scoped mentor announcements never leak to other sections (`23/23` backend tests passing).
 
 ## Phase 6: Timetable & Attendance Management
 - [ ] Timetable builder with faculty/room/lab/class clash detection.
