@@ -87,6 +87,10 @@ Batch 3 adds the authenticated notification inbox using the actual
 /api/v1/notifications/{id}/read`; the backend scopes notification listing to
 the current account and verifies ownership before marking an item read.
 
+Batch 4 adds the mentor dashboard using `GET /api/v1/mentors/my-mentees`, which
+returns the current mentor's active assignments. The view displays only the
+student name, USN, assignment type, effective dates, and active status.
+
 ## Backend gaps that block complete workflows
 
 - Role-specific dashboards/aggregates for principal, registrar, HOD, faculty,
@@ -106,6 +110,11 @@ the current account and verifies ownership before marking an item read.
   some controller methods only declare `isAuthenticated()`; frontend scoping
   alone cannot prove relationship authorization. Do not expose arbitrary-ID
   selectors unless the backend confirms the requested record is authorized.
+- Department listing takes a caller-supplied `collegeId` but only checks
+  `canReadCollegeStructure()`; department creation checks
+  `DEPARTMENT_MANAGE_ALL` without binding the request's `collegeId` to the
+  caller's assignment. Do not add department list/create controls until those
+  APIs enforce the caller's college scope server-side.
 - No corresponding JavaFX management workflows currently exist. Desktop work
   must consume only the REST operations above and share the same authorization
   boundaries.

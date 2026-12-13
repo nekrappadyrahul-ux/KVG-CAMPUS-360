@@ -63,6 +63,9 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
             links.add(new RouterLink(apiClient.hasAnyPermission("STUDENT_READ_OWN")
                     ? "My Student Record" : "Linked Students", StudentWorkspaceView.class));
         }
+        if (apiClient.hasAnyPermission("STUDENT_READ_MENTEES")) {
+            links.add(new RouterLink("Mentor Dashboard", MentorWorkspaceView.class));
+        }
         if (apiClient.hasAnyPermission("PLATFORM_MANAGE", "BACKUP_MANAGE", "AUDIT_READ")) {
             links.add(new RouterLink("System Health", SystemHealthView.class));
         }

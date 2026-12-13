@@ -133,6 +133,10 @@ public class BackendApiClient {
         return getList("/api/v1/students/parent/linked");
     }
 
+    public List<Map<String, Object>> myMentees() {
+        return getList("/api/v1/mentors/my-mentees");
+    }
+
     public Map<String, Object> globalSearch(String query) {
         return getMap("/api/v1/search?q=" + query);
     }

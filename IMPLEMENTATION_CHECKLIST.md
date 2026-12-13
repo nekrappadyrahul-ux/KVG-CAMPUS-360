@@ -105,5 +105,6 @@ Legend: `[x]` Completed | `[-]` In Progress / Partially Completed | `[ ]` Not St
 - [x] Vaadin batch 1: retain server-issued roles/permissions, show live permission-scoped role dashboard metrics, add permission-gated system health/migration view, and fix logout request to match the backend contract (`web-app` focused tests: 3/3 passed).
 - [x] Vaadin batch 2: add current-student and verified-parent linked-student workflows using backend-scoped endpoints; focused web compile/tests passed (4/4), including a parent-data privacy assertion.
 - [x] Vaadin batch 3: add paginated notification inbox, unread filter, and mark-read action through the authenticated notification API; focused web compile/tests passed (7/7).
+- [x] Vaadin batch 4: add permission-gated mentor active-mentee dashboard; focused web compile/tests passed (8/8), including assignment-identifier privacy coverage.
 - [ ] Implement permission-aware Vaadin dashboards and ERP workflows in tested batches.
 - [ ] Expand JavaFX workflows using only existing authorized backend REST APIs.
