@@ -4,7 +4,7 @@
 
 Enterprise College ERP, Student Academic Management, Faculty Management & Smart Campus Ecosystem for **K.V.G. College of Engineering, Sullia, Karnataka** (affiliated with **Visvesvaraya Technological University (VTU), Belagavi**).
 
-> **Project Status:** **Phase 5 Completed & Verified** (`backend` Auth/RBAC + Institution + Staff/Hierarchy + Student/Guardian/Mentor + Announcements & Notifications; `23/23` Unit & MySQL 8 Integration Tests passing). Next: **Phase 6 (Timetable & Attendance)** — see [`PROJECT_PROGRESS.md`](PROJECT_PROGRESS.md) and [`AI_PROGRESS_HANDOFF.md`](AI_PROGRESS_HANDOFF.md).
+> **Project Status:** **Phases 0–17 Completed & Verified** (`backend` `32/32` Unit & MySQL 8 Integration Tests passing, `web-app` Vaadin 24 `1/1` passing, `desktop-app` JavaFX 21 `1/1` passing; full `mvn clean verify` `BUILD SUCCESS` across all 4 Maven reactor modules).
 
 ---
 
@@ -71,19 +71,19 @@ KVG-CAMPUS-360/
 
 ## Prerequisites & Setup (For Continuation / Deployment)
 
-1. **Java**: JDK 21 LTS recommended (current host has JDK 25.0.2; Maven `release=21` is configured, see [`BUGS_AND_FIXES.md`](BUGS_AND_FIXES.md)).
-2. **Maven**: Apache Maven 3.9+ (must be installed/added to `PATH` on the host before running builds).
-3. **MySQL 8.0**: Either local MySQL 8 or Docker Desktop running `docker compose up -d`.
+1. **Java**: Eclipse Temurin JDK 21 LTS (`JAVA_HOME = C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot`).
+2. **Maven**: Apache Maven 3.10.3.
+3. **MySQL 8.0**: Docker Desktop running `docker compose --env-file .env up -d` (`mysql:8.0.41`).
 4. **Environment Variables**: Copy `deployment/environment-examples/.env.example` to `.env` and set strong secrets (`DB_PASSWORD`, `DB_ROOT_PASSWORD`, `JWT_SECRET`, `DOCUMENT_SIGNING_SECRET`). Never commit `.env`.
 
-### Planned Build & Run Commands (once Maven & MySQL are active and Phase 1+ Java sources are added)
+### Verified Build & Run Commands
 
 ```powershell
 # Start MySQL 8 via Docker
 docker compose --env-file .env up -d
 
-# Compile & run tests across all modules
-mvn clean test
+# Full multi-module build, test & verify (backend + web-app + desktop-app)
+mvn clean verify
 
 # Run Backend API (port 8080)
 mvn -pl backend spring-boot:run

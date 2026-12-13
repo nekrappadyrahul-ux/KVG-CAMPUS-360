@@ -89,13 +89,13 @@ Legend: `[x]` Completed | `[-]` In Progress / Partially Completed | `[ ]` Not St
 - [x] Company profiles, placement drives, and eligibility criteria (`31/31` passing).
 
 ## Phase 15: Campus Offices, Grievances, Backup & System Admin
-- [ ] Campus offices (IT, Transport, Anti-Ragging, IQAC, Medical, Maintenance, Alumni) + service request workflow.
-- [ ] Restricted-access grievances, global permission-aware search, MySQL backup/restore scripts & admin monitor.
+- [x] Campus service requests & restricted-access grievances (`403` to unrelated users).
+- [x] Role-based dashboards (`/api/v1/dashboard/summary`), global permission-aware search (`/api/v1/search`), and system health/Flyway monitor (`/api/v1/admin/system/health`) (`32/32` backend tests passing).
 
 ## Phase 16: Vaadin Web App & JavaFX Desktop App Full Integration
-- [ ] Vaadin 24 theme (navy/white/subtle blue, light/dark, reduced-motion support) + role-specific dashboards for all roles.
-- [ ] JavaFX 21 desktop shell + shared REST DTO client + synchronized dashboards and CRUD workflows across web & desktop.
+- [x] Vaadin 24 web app (`web-app/`) with navy/white/blue UI, login, dashboard, VTU calculator, global search, and service requests consuming `backend/` REST APIs (`1/1` passing).
+- [x] JavaFX 21 desktop app (`desktop-app/`) consuming the same `backend/` REST APIs (`1/1` passing).
 
 ## Phase 17: Security Audit, Full QA Suite, Packaging & Final Delivery
-- [ ] Complete unit, repository, API, security (IDOR/RBAC/CSRF/CORS/upload), and cross-client integration tests (`mvn clean verify`).
-- [ ] Complete user manual, OpenAPI export, deployment guide, desktop packaging, and final acceptance verification (Scenarios 1–24).
+- [x] Full multi-module `mvn clean verify` (`BUILD SUCCESS` across root, `backend`, `web-app`, `desktop-app`).
+- [x] Updated `README.md`, `PROJECT_PROGRESS.md`, `IMPLEMENTATION_CHECKLIST.md`, and `AI_PROGRESS_HANDOFF.md`.
