@@ -1,0 +1,38 @@
+# Build outputs
+target/
+build/
+out/
+*.jar
+*.war
+*.ear
+*.class
+
+# Environment & secrets (NEVER commit secrets)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+.DS_Store
+Thumbs.db
+
+# Vaadin frontend generated files
+node_modules/
+frontend/generated/
+vaadin-bundle-*
+
+# Logs & temporary uploads
+logs/
+*.log
+storage/uploads/
+storage/backups/

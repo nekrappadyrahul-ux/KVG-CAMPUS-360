@@ -1,0 +1,13 @@
+server:
+  port: ${WEB_PORT:8081}
+
+spring:
+  application:
+    name: kvg-campus-360-web
+
+kvg:
+  backend:
+    base-url: ${BACKEND_BASE_URL:http://localhost:8080}
+
+vaadin:
+  launch-browser: false

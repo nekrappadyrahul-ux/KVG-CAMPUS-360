@@ -1,0 +1,102 @@
+# IMPLEMENTATION CHECKLIST — KVG CAMPUS 360
+
+Legend: `[x]` Completed | `[-]` In Progress / Partially Completed | `[ ]` Not Started
+
+---
+
+## Phase 0: Project Audit, Architecture & Baseline Setup
+- [x] Audit existing workspace and environment (`scratch` folder inspected, no prior KVG-CAMPUS-360 codebase existed; toolchain audited).
+- [x] Create multi-module Maven structure (`pom.xml`, `backend/pom.xml`, `web-app/pom.xml`, `desktop-app/pom.xml`).
+- [x] Create MySQL 8 Docker Compose setup (`docker-compose.yml`) and `.env.example`.
+- [x] Configure Spring Boot `application.yml` for `backend` and `web-app`.
+- [x] Write Flyway `V1__baseline_schema.sql` covering all 13 database domains (79 tables).
+- [x] Write Flyway `V2__seed_core_rbac_and_kvg_institution.sql` (KVGCE institution, 28 roles, 31 permissions, 7 VTU scheme headers).
+- [x] Write living documentation suite (`README.md`, `SYSTEM_ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `TECHNICAL_DECISIONS.md`, `IMPLEMENTATION_CHECKLIST.md`, `PROJECT_PROGRESS.md`, `BUGS_AND_FIXES.md`, `CONTINUATION_PROMPT.md`).
+
+## Phase 1: Backend Core, Security, Auth, Users, Roles & Permissions
+- [ ] `KvgCampusBackendApplication` main entry point + JPA auditing (`AuditorAware`).
+- [ ] JPA entities & repositories for `users`, `roles`, `permissions`, `user_roles`, `refresh_tokens`, `login_sessions`, `password_reset_tokens`, `audit_logs`.
+- [ ] Password encoder (Argon2id/BCrypt), failed login lockout, and forced first-login password change.
+- [ ] JWT access token provider + opaque refresh token rotation with family reuse detection.
+- [ ] Custom `@PreAuthorize` permission & scope evaluator (`ScopeSecurityService`) deriving identity strictly from `SecurityContext`.
+- [ ] Auth REST controller (`/api/v1/auth/login`, `/refresh`, `/logout`, `/change-password`, `/me`) + global exception handler (`ProblemDetail`, no stack traces).
+- [ ] Controlled bootstrap admin initializer (env-guarded `BOOTSTRAP_ADMIN_ENABLED`) + `dev`-only demo seed loader.
+- [ ] Unit & integration tests for auth, lockout, refresh rotation, and unauthorized access (`401`/`403`).
+
+## Phase 2: College, Departments, Programmes, Academic Years, Semesters & Sections
+- [ ] Entities, services, DTOs, and REST APIs for `colleges`, `campuses`, `departments`, `offices`, `programmes`, `academic_years`, `semesters`, `sections`, `classrooms`, `laboratories`.
+- [ ] Archive/Restore workflows for departments and programmes (soft archival).
+- [ ] Tests verifying Principal vs Registrar vs Super Admin separation.
+
+## Phase 3: Staff Management, Org Hierarchy, HOD Appointments & Transfers
+- [ ] Staff onboarding service + configurable Employee ID generator.
+- [ ] Organizational hierarchy service (`reporting_relationships` primary/secondary, interactive org tree DTO).
+- [ ] Approved HOD appointment & replacement workflow (`hod_appointments` + permission sync + closing previous appointment).
+- [ ] Staff transfers, promotions, suspensions, deactivations, restorations, and service history PDF/Excel export.
+- [ ] Tests verifying department isolation and single active HOD invariant.
+
+## Phase 4: Student Management, Guardians, Admissions & Mentoring
+- [ ] Student admission/registration, bulk CSV/Excel import with duplicate check, USN assignment, promotion, and status history.
+- [ ] Multi-guardian registration, verification, consent flags, and parent-student linking.
+- [ ] Mentor & co-mentor assignment, student transfer between mentors, workload views.
+- [ ] Tests verifying parent isolation (IDOR prevention) and mentor class isolation.
+
+## Phase 5: Announcements, Audience Targeting & Notifications
+- [ ] Announcement composer (draft, preview, approval, schedule, publish, revision history, pin, archive).
+- [ ] 20 audience targeting scopes (college, department, year, semester, section, parents, hostels, custom).
+- [ ] Read receipts, acknowledgements, in-app notification bell, JavaMail adapter, and delivery logs.
+- [ ] Tests verifying section-scoped mentor announcements never leak to other sections.
+
+## Phase 6: Timetable & Attendance Management
+- [ ] Timetable builder with faculty/room/lab/class clash detection.
+- [ ] Session-based & subject-wise attendance marking (`PRESENT`, `ABSENT`, `LATE`, `ON_DUTY`, `MEDICAL_LEAVE`, `APPROVED_LEAVE`).
+- [ ] Attendance correction request + HOD approval workflow + audit history + shortage alerts.
+
+## Phase 7: VTU Academic Scheme, Syllabus, Assessments & Marks
+- [ ] Scheme version, regulation document upload, verification status (`AWAITING_VERIFICATION` -> `VERIFIED`), grade scale configuration.
+- [ ] Course/subject catalog, prerequisites, course equivalences, subject allocations.
+- [ ] IA 1, IA 2, IA 3, assignments, lab, project, and SEE marks entry, locking, HOD approval, and versioned reopening.
+- [ ] Tests verifying faculty cannot edit unassigned subject marks and published marks cannot be silently overwritten.
+
+## Phase 8: VTU SGPA, CGPA, Percentage, Backlog & Progression Engine
+- [ ] Scheme-aware SGPA calculator (`zero_credit` exclusion, scheme-specific failed course rules).
+- [ ] Scheme-aware CGPA, percentage conversion (`CGPA * 10` vs `(CGPA - 0.75) * 10` vs circular versions), and degree classification.
+- [ ] Backlog dashboard (`F`, `AB`, `NE`, `DX`, `NS`, `NP`), re-exam registration, and vertical progression eligibility engine with step-by-step explanations.
+
+## Phase 9: Mentor Dashboard, Versioned PDF Report Cards & WhatsApp Sharing
+- [ ] Individual & bulk report card generation (OpenPDF) bound to immutable `report_card_versions` JSON snapshots.
+- [ ] Expiring signed/hashed document access tokens (`document_access_tokens`).
+- [ ] WhatsApp Business Cloud API adapter + click-to-chat deep-link fallback when unconfigured (honest delivery tracking).
+
+## Phase 10: Examination Centre & Re-Examination Management
+- [ ] Exam sessions, notifications, eligibility verification, exam registration, hall ticket PDF generation.
+- [ ] Room/seating allocation, invigilator duty roster, exam attendance, revaluation/photocopy/challenge valuation, result publication.
+
+## Phase 11: Admissions, Accounts & Financial Management
+- [ ] Configurable admission workflow (KCET, COMEDK, Management, SNQ).
+- [ ] Fee structures, invoices, immutable payments, PDF receipts, scholarships, concessions, refunds, and financial reports.
+
+## Phase 12: Hostel & Mess Management
+- [ ] Separate Boys' & Girls' hostels, blocks, rooms (`TWO_SHARING`/`THREE_SHARING`, attached/common bath), beds, allocations.
+- [ ] Mess attendance, visitor register, leave applications, hostel complaints, and configurable room facility inventory.
+
+## Phase 13: Library & Laboratory Management
+- [ ] Book catalogue, physical copies, digital/VTU Consortium links, issue/return/renewal, reservations, fines.
+- [ ] Lab equipment inventory, calibration/maintenance logs, issue records, and damage reports.
+
+## Phase 14: Sports, Research, Projects, Internships & Placements
+- [ ] Sports categories, teams, events, achievements, NSS/cultural/clubs.
+- [ ] Mini/major/final-year/community/research project lifecycle, logbooks, review rubrics, dissertation uploads.
+- [ ] Company profiles, placement drives, eligibility filters, interview rounds, offers, internship tracking.
+
+## Phase 15: Campus Offices, Grievances, Backup & System Admin
+- [ ] Campus offices (IT, Transport, Anti-Ragging, IQAC, Medical, Maintenance, Alumni) + service request workflow.
+- [ ] Restricted-access grievances, global permission-aware search, MySQL backup/restore scripts & admin monitor.
+
+## Phase 16: Vaadin Web App & JavaFX Desktop App Full Integration
+- [ ] Vaadin 24 theme (navy/white/subtle blue, light/dark, reduced-motion support) + role-specific dashboards for all roles.
+- [ ] JavaFX 21 desktop shell + shared REST DTO client + synchronized dashboards and CRUD workflows across web & desktop.
+
+## Phase 17: Security Audit, Full QA Suite, Packaging & Final Delivery
+- [ ] Complete unit, repository, API, security (IDOR/RBAC/CSRF/CORS/upload), and cross-client integration tests (`mvn clean verify`).
+- [ ] Complete user manual, OpenAPI export, deployment guide, desktop packaging, and final acceptance verification (Scenarios 1–24).
