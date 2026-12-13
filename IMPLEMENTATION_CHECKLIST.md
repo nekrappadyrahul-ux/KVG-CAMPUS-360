@@ -26,9 +26,9 @@ Legend: `[x]` Completed | `[-]` In Progress / Partially Completed | `[ ]` Not St
 - [ ] *Deferred to Phase 1/2 refinement if needed:* `PasswordResetToken` email-token endpoint & `dev`-only demo seed loader.
 
 ## Phase 2: College, Departments, Programmes, Academic Years, Semesters & Sections
-- [ ] Entities, services, DTOs, and REST APIs for `colleges`, `campuses`, `departments`, `offices`, `programmes`, `academic_years`, `semesters`, `sections`, `classrooms`, `laboratories`.
-- [ ] Archive/Restore workflows for departments and programmes (soft archival).
-- [ ] Tests verifying Principal vs Registrar vs Super Admin separation.
+- [x] Entities, services, DTOs, and REST APIs for `colleges`, `campuses`, `departments`, `offices`, `programmes`, `academic_years`, `semesters`, `sections`, `classrooms`, `laboratories`.
+- [x] Archive/Restore workflows for departments and programmes (soft archival).
+- [x] Tests verifying Principal vs Registrar vs Super Admin separation and HOD department isolation (`12/12` backend tests passing).
 
 ## Phase 3: Staff Management, Org Hierarchy, HOD Appointments & Transfers
 - [ ] Staff onboarding service + configurable Employee ID generator.

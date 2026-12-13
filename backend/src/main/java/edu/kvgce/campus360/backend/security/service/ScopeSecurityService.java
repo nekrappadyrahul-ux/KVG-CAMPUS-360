@@ -38,6 +38,25 @@ public class ScopeSecurityService {
         return false;
     }
 
+    public boolean canReadCollegeStructure() {
+        AuthenticatedUser user = currentUserOrNull();
+        if (user == null) {
+            return false;
+        }
+        if (has("PLATFORM_MANAGE") || has("COLLEGE_MANAGE") || has("DEPARTMENT_MANAGE_ALL")) {
+            return true;
+        }
+        return user.getAssignments().stream()
+                .anyMatch(a -> a.scopeType() == ScopeType.PLATFORM || a.scopeType() == ScopeType.COLLEGE);
+    }
+
+    public boolean canManageDepartment(Long departmentId) {
+        if (has("DEPARTMENT_MANAGE_ALL")) {
+            return true;
+        }
+        return has("DEPARTMENT_MANAGE_OWN") && canAccessDepartment(departmentId);
+    }
+
     public AuthenticatedUser requireCurrentUser() {
         AuthenticatedUser user = currentUserOrNull();
         if (user == null) {

@@ -1,7 +1,7 @@
 # PROJECT PROGRESS — KVG CAMPUS 360
 
-**Last Updated:** 2026-12-13 15:59 IST  
-**Current Phase:** **Phase 1 Completed & Verified** -> Ready to start **Phase 2 (Institution, Departments, Programmes, Academic Years, Semesters & Sections)**  
+**Last Updated:** 2026-12-13 16:22 IST  
+**Current Phase:** **Phase 2 Completed & Verified** -> Ready to start **Phase 3 (Staff Management, Org Hierarchy, HOD Appointments & Transfers)**  
 **Project Root:** `C:\Users\nekra\.gemini\antigravity\scratch\KVG-CAMPUS-360`
 
 ---
@@ -42,12 +42,23 @@
    - `ScopeSecurityServiceTest` (2/2): Department-scoped HOD vs college-scoped Principal access rules.
    - **Total:** `7 passed, 0 failed, 0 errors, 0 skipped` against live MySQL 8.0.41 with Flyway `V1`–`V3` and Hibernate `ddl-auto: validate`.
 
+### Phase 2 (Institution Management — Completed & Verified)
+1. **JPA Entities & Repositories (`institution/entity/`, `institution/repository/`)**:
+   - Mapped all 10 institutional tables matching `V1__baseline_schema.sql` (`College`, `Campus`, `Department`, `Office`, `Programme`, `AcademicYear`, `Semester`, `Section`, `Classroom`, `Laboratory`) with `DepartmentType`, `ProgrammeLevel`, `TermType`, `SemesterStatus`, `RoomType` enums and JPA auditing.
+2. **DTOs, Transactional Services & Thin Controllers (`institution/dto/`, `institution/service/`, `institution/controller/`)**:
+   - Implemented `CollegeStructureService`, `DepartmentProgrammeService`, and `AcademicCalendarService` with duplicate code prevention (`409`), date-range & semester-number validation (`400`), single active `is_current` academic-year switching, soft archive/restore for `Department` and `Programme`, and `AuditService` records on every mutation.
+   - Implemented `CollegeStructureController`, `DepartmentProgrammeController`, and `AcademicCalendarController` under `/api/v1/institution/...` enforcing `@perm.has(...)`, `@perm.canReadCollegeStructure()`, `@perm.canAccessDepartment(...)`, and `@perm.canManageDepartment(...)` (enhanced `ScopeSecurityService`).
+3. **Verified Test Results (`mvn -pl backend test`)**:
+   - `InstitutionServiceUnitTest` (4/4): Duplicate department/programme conflict, soft archive/restore toggle + audit calls, academic year date range & semester bounds validation.
+   - `InstitutionIntegrationTest` (1/1 end-to-end suite): Verified role separation between `SUPER_ADMIN` (create college), `REGISTRAR` (manage departments/programmes/campuses/offices/classrooms/years/semesters/archive/restore), `PRINCIPAL` (college-wide read, blocked from mutations), `HOD` (strictly scoped to own department for sections/labs/updates, `403` on other department), `STUDENT` (`403` on admin structures), and persisted `audit_logs`.
+   - **Total Backend Suite:** `12 passed, 0 failed, 0 errors, 0 skipped`.
+
 ---
 
 ## 3. Remaining Tasks
 
-- **Phase 2:** Institution, Colleges, Campuses, Departments, Offices, Programmes, Academic Years, Semesters, Sections, Classrooms, Laboratories (entities, services, controllers, archive/restore, tests).
-- **Phases 3–15:** Staff & HOD appointment hierarchy; Student/Guardian/Mentor; Announcements & Notifications; Timetable & Attendance; VTU Schemes/Assessments/Marks; SGPA/CGPA/Backlog/Progression Engine; Mentor Report Cards (OpenPDF) & WhatsApp; Examination Centre; Admissions & Finance; Hostel; Library & Labs; Sports/Projects/Placements; Campus Offices/Grievances/Backups.
+- **Phase 3:** Staff management, organizational hierarchy (`reporting_relationships`), single-active-HOD appointment & replacement workflow (`hod_appointments`), employee onboarding, transfers, and service history.
+- **Phases 4–15:** Student/Guardian/Mentor; Announcements & Notifications; Timetable & Attendance; VTU Schemes/Assessments/Marks; SGPA/CGPA/Backlog/Progression Engine; Mentor Report Cards (OpenPDF) & WhatsApp; Examination Centre; Admissions & Finance; Hostel; Library & Labs; Sports/Projects/Placements; Campus Offices/Grievances/Backups.
 - **Phase 16:** Vaadin 24 Web ERP (`web-app/`) & JavaFX 21 Desktop Client (`desktop-app/`) full integration against `backend/`.
 - **Phase 17:** Security audit, full cross-client QA (`mvn clean verify`), packaging, and acceptance verification (Scenarios 1–24).
 
@@ -55,8 +66,8 @@
 
 ## 4. Exact Stopping Point & Next Task
 
-- **Exact Stopping Point:** Phase 1 is complete, tested (`7/7` passing), and committed on `master`. No uncommitted code or broken tests exist.
-- **Next Exact Task (Start of Phase 2):**
-  1. Inspect `V1__baseline_schema.sql` lines 65–205 (`colleges`, `campuses`, `departments`, `offices`, `programmes`, `academic_years`, `semesters`, `sections`, `classrooms`, `laboratories`).
-  2. Implement `institution/` package in `backend/` (JPA entities, Spring Data repositories, validated DTOs, `@Transactional` services with `AuditService` logging and archive/restore flows, and thin REST controllers protected by `@perm.has(...)` + `@perm.canAccessDepartment(...)`).
-  3. Write unit + MySQL integration tests verifying Principal vs Registrar vs Super Admin separation and department scoping, run `mvn -pl backend test`, and update living docs before Phase 3.
+- **Exact Stopping Point:** Phase 2 is complete, tested (`12/12` passing), and committed on `master`.
+- **Next Exact Task (Start of Phase 3):**
+  1. Inspect `V1__baseline_schema.sql` lines 260–425 (`designations`, `employees`, `staff_profiles`, `employment_records`, `reporting_relationships`, `department_assignments`, `staff_transfers`, `staff_appointments`, `hod_appointments`, `staff_documents`).
+  2. Implement `staff/` JPA entities, repositories, DTOs, transactional services (including HOD appointment approval + permission sync + closing previous appointment, onboarding, transfers, deactivation/restoration, and Apache POI/OpenPDF staff exports), and thin REST controllers.
+  3. Write unit + MySQL integration tests verifying department isolation and the database-enforced single active HOD invariant.
