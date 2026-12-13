@@ -74,4 +74,21 @@ class DesktopApiClientTest {
         assertEquals("V4", migrations.get(0).get("version"));
         assertFalse(migrations.get(0).containsKey("backupDirectoryConfigured"));
     }
+
+    @Test
+    void buildsValidatedSimulatorPayloadWithoutSampleInputs() {
+        Map<String, Object> payload = DesktopApiClient.simulatorPayload(12, List.of(
+                new DesktopApiClient.SimulatorSubject("BCS301", 4, 85, true),
+                new DesktopApiClient.SimulatorSubject("BMA301", 0, 0, false)));
+
+        assertEquals(12L, payload.get("schemeVersionId"));
+        List<?> subjects = (List<?>) payload.get("subjects");
+        assertEquals(2, subjects.size());
+        assertEquals(true, ((Map<?, ?>) subjects.get(0)).get("passed"));
+        assertEquals(true, ((Map<?, ?>) subjects.get(1)).get("zeroCredit"));
+        assertThrows(IllegalArgumentException.class,
+                () -> DesktopApiClient.simulatorPayload(0, List.of()));
+        assertThrows(IllegalArgumentException.class, () -> DesktopApiClient.simulatorPayload(12, List.of(
+                new DesktopApiClient.SimulatorSubject("INVALID", Double.NaN, 85, true))));
+    }
 }

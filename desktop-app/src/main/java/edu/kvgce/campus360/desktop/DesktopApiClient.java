@@ -150,6 +150,14 @@ public class DesktopApiClient {
         return postJson("/api/v1/vtu/calculator/simulate", payload, true);
     }
 
+    public List<Map<String, Object>> listSchemes() throws IOException, InterruptedException {
+        return getList("/api/v1/schemes");
+    }
+
+    public List<Map<String, Object>> listSchemeVersions(long schemeId) throws IOException, InterruptedException {
+        return getList("/api/v1/schemes/" + schemeId + "/versions");
+    }
+
     public List<Map<String, Object>> myServiceRequests() throws IOException, InterruptedException {
         HttpRequest req = HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl + "/api/v1/service-requests/my"))
@@ -167,6 +175,18 @@ public class DesktopApiClient {
     }
 
     private Map<String, Object> getMap(String path) throws IOException, InterruptedException {
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + path))
+                .header("Authorization", "Bearer " + requireToken())
+                .GET().build();
+        HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+        if (res.statusCode() >= 400) {
+            throw new IOException("HTTP " + res.statusCode() + ": " + res.body());
+        }
+        return objectMapper.readValue(res.body(), new TypeReference<>() {});
+    }
+
+    private List<Map<String, Object>> getList(String path) throws IOException, InterruptedException {
         HttpRequest req = HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl + path))
                 .header("Authorization", "Bearer " + requireToken())
@@ -251,7 +271,29 @@ public class DesktopApiClient {
         return List.copyOf(migrations);
     }
 
+    static Map<String, Object> simulatorPayload(long schemeVersionId, List<SimulatorSubject> subjects) {
+        if (schemeVersionId < 1 || subjects == null || subjects.isEmpty()) {
+            throw new IllegalArgumentException("A valid scheme version and at least one subject are required");
+        }
+        List<Map<String, Object>> values = subjects.stream().map(subject -> {
+            if (subject.subjectCode() == null || subject.subjectCode().isBlank()
+                    || !Double.isFinite(subject.credits()) || subject.credits() < 0 || subject.credits() > 20
+                    || !Double.isFinite(subject.totalMarks()) || subject.totalMarks() < 0 || subject.totalMarks() > 100) {
+                throw new IllegalArgumentException("Subject inputs are outside simulator limits");
+            }
+            return Map.<String, Object>of(
+                    "subjectCode", subject.subjectCode().trim(),
+                    "credits", subject.credits(),
+                    "zeroCredit", subject.credits() == 0,
+                    "totalMarks", subject.totalMarks(),
+                    "passed", subject.passed());
+        }).toList();
+        return Map.of("schemeVersionId", schemeVersionId, "subjects", values);
+    }
+
     record NotificationPage(List<Map<String, Object>> notifications, int totalPages, long totalElements) {}
+
+    record SimulatorSubject(String subjectCode, double credits, double totalMarks, boolean passed) {}
 
     private Map<String, Object> postJson(String path, Map<String, Object> body, boolean auth)
             throws IOException, InterruptedException {

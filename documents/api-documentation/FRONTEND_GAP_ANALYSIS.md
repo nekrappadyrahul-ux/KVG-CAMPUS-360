@@ -107,6 +107,10 @@ labels its dashboard from the assigned role, provides a paginated notification
 inbox with unread filtering and server-verified mark-read, and exposes system
 health only for `PLATFORM_MANAGE`, `BACKUP_MANAGE`, or `AUDIT_READ`.
 
+The second JavaFX batch adds backend-loaded VTU scheme/version selection,
+validated multi-subject simulator input, and the backend calculation result.
+Neither client calculates SGPA locally or ships with sample student marks.
+
 ## Backend gaps that block complete workflows
 
 - Role-specific dashboards/aggregates for principal, registrar, HOD, faculty,
@@ -131,6 +135,6 @@ health only for `PLATFORM_MANAGE`, `BACKUP_MANAGE`, or `AUDIT_READ`.
   `DEPARTMENT_MANAGE_ALL` without binding the request's `collegeId` to the
   caller's assignment. Do not add department list/create controls until those
   APIs enforce the caller's college scope server-side.
-- No corresponding JavaFX management workflows currently exist. Desktop work
-  must consume only the REST operations above and share the same authorization
-  boundaries.
+- Most corresponding JavaFX management workflows remain unimplemented.
+  Desktop work must consume only the REST operations above and share the same
+  authorization boundaries.

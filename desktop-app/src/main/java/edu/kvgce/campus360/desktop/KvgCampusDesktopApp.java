@@ -13,12 +13,14 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.util.StringConverter;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -176,32 +178,168 @@ public class KvgCampusDesktopApp extends Application {
     private void loadVtuCalculatorView() {
         VBox box = new VBox(10);
         box.setPadding(new Insets(20));
-        TextField svId = new TextField("1");
-        svId.setPromptText("Scheme Version ID");
-        TextField subCode = new TextField("BCS301");
-        TextField credits = new TextField("4");
-        TextField marks = new TextField("85");
-        CheckBox passed = new CheckBox("Passed");
-        passed.setSelected(true);
-        Label result = new Label();
-        Button calc = new Button("Compute SGPA");
-        calc.setOnAction(e -> new Thread(() -> {
-            try {
-                Map<String, Object> res = apiClient.simulateSgpa(Map.of(
-                        "schemeVersionId", Long.parseLong(svId.getText().trim()),
-                        "subjects", List.of(Map.of(
-                                "subjectCode", subCode.getText().trim(),
-                                "credits", Double.parseDouble(credits.getText().trim()),
-                                "zeroCredit", Double.parseDouble(credits.getText().trim()) == 0,
-                                "totalMarks", Double.parseDouble(marks.getText().trim()),
-                                "passed", passed.isSelected()))));
-                Platform.runLater(() -> result.setText("SGPA: " + res.get("sgpa")
-                        + " | Credits Earned: " + res.get("creditsEarned")));
-            } catch (Exception ex) {
-                Platform.runLater(() -> result.setText("Error: " + ex.getMessage()));
+        ComboBox<Map<String, Object>> scheme = new ComboBox<>();
+        scheme.setPromptText("VTU Scheme");
+        scheme.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Map<String, Object> row) {
+                return row == null ? "" : Objects.toString(row.get("code"), "") + " · "
+                        + Objects.toString(row.get("name"), "");
             }
-        }).start());
-        box.getChildren().addAll(new Label("VTU SGPA Simulator"), svId, subCode, credits, marks, passed, calc, result);
+
+            @Override
+            public Map<String, Object> fromString(String value) {
+                return null;
+            }
+        });
+        ComboBox<Map<String, Object>> version = new ComboBox<>();
+        version.setPromptText("Scheme version");
+        version.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Map<String, Object> row) {
+                return row == null ? "" : Objects.toString(row.get("versionCode"), "") + " · "
+                        + Objects.toString(row.get("verificationStatus"), "");
+            }
+
+            @Override
+            public Map<String, Object> fromString(String value) {
+                return null;
+            }
+        });
+        scheme.setPrefWidth(300);
+        version.setPrefWidth(280);
+        Label status = new Label("Loading VTU schemes...");
+        scheme.valueProperty().addListener((observable, oldValue, selected) -> {
+            version.getItems().clear();
+            version.setValue(null);
+            if (selected == null || !(selected.get("id") instanceof Number id)) {
+                return;
+            }
+            status.setText("Loading scheme versions...");
+            new Thread(() -> {
+                try {
+                    List<Map<String, Object>> available = apiClient.listSchemeVersions(id.longValue());
+                    Platform.runLater(() -> {
+                        if (scheme.getValue() == selected) {
+                            version.setItems(FXCollections.observableArrayList(available));
+                            status.setText(available.size() + " scheme version(s) loaded.");
+                        }
+                    });
+                } catch (Exception ex) {
+                    Platform.runLater(() -> status.setText("Scheme versions could not be loaded: " + ex.getMessage()));
+                }
+            }).start();
+        });
+        new Thread(() -> {
+            try {
+                List<Map<String, Object>> available = apiClient.listSchemes();
+                Platform.runLater(() -> {
+                    scheme.setItems(FXCollections.observableArrayList(available));
+                    status.setText(available.isEmpty() ? "No VTU schemes are available."
+                            : available.size() + " scheme(s) loaded.");
+                });
+            } catch (Exception ex) {
+                Platform.runLater(() -> status.setText("VTU schemes could not be loaded: " + ex.getMessage()));
+            }
+        }).start();
+
+        TextField subCode = new TextField();
+        subCode.setPromptText("Subject code");
+        subCode.setMaxWidth(150);
+        TextField credits = new TextField();
+        credits.setPromptText("Credits (0–20)");
+        credits.setMaxWidth(120);
+        TextField marks = new TextField();
+        marks.setPromptText("Marks (0–100)");
+        marks.setMaxWidth(120);
+        CheckBox passed = new CheckBox("Passed");
+        TableView<Map<String, Object>> subjects = new TableView<>();
+        subjects.getColumns().add(mapColumn("Subject", "subjectCode"));
+        subjects.getColumns().add(mapColumn("Credits", "credits"));
+        subjects.getColumns().add(mapColumn("Marks", "totalMarks"));
+        subjects.getColumns().add(mapColumn("Passed", "passed"));
+        subjects.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        subjects.setPrefHeight(180);
+        TextArea result = new TextArea();
+        result.setEditable(false);
+        result.setPrefRowCount(8);
+        Button add = new Button("Add subject");
+        add.setOnAction(event -> {
+            try {
+                String code = subCode.getText().trim();
+                double creditValue = Double.parseDouble(credits.getText().trim());
+                double markValue = Double.parseDouble(marks.getText().trim());
+                DesktopApiClient.simulatorPayload(1, List.of(
+                        new DesktopApiClient.SimulatorSubject(code, creditValue, markValue, passed.isSelected())));
+                subjects.getItems().add(Map.of("subjectCode", code, "credits", creditValue,
+                        "totalMarks", markValue, "passed", passed.isSelected()));
+                subCode.clear();
+                credits.clear();
+                marks.clear();
+                passed.setSelected(false);
+                result.clear();
+            } catch (NumberFormatException ex) {
+                status.setText("Enter valid numeric credits and marks.");
+            } catch (IllegalArgumentException ex) {
+                status.setText(ex.getMessage());
+            }
+        });
+        Button remove = new Button("Remove selected subject");
+        remove.setOnAction(event -> {
+            Map<String, Object> selected = subjects.getSelectionModel().getSelectedItem();
+            if (selected != null) {
+                subjects.getItems().remove(selected);
+                result.clear();
+            }
+        });
+        Button calc = new Button("Compute SGPA");
+        calc.setOnAction(event -> {
+            Map<String, Object> selectedVersion = version.getValue();
+            if (selectedVersion == null || !(selectedVersion.get("id") instanceof Number versionId)
+                    || subjects.getItems().isEmpty()) {
+                status.setText("Select a scheme version and add at least one subject.");
+                return;
+            }
+            List<DesktopApiClient.SimulatorSubject> inputs = subjects.getItems().stream()
+                    .map(row -> new DesktopApiClient.SimulatorSubject(
+                            Objects.toString(row.get("subjectCode")),
+                            ((Number) row.get("credits")).doubleValue(),
+                            ((Number) row.get("totalMarks")).doubleValue(),
+                            Boolean.TRUE.equals(row.get("passed"))))
+                    .toList();
+            Map<String, Object> payload;
+            try {
+                payload = DesktopApiClient.simulatorPayload(versionId.longValue(), inputs);
+            } catch (Exception ex) {
+                status.setText(ex.getMessage());
+                return;
+            }
+            calc.setDisable(true);
+            status.setText("Calculating with the VTU backend...");
+            new Thread(() -> {
+                try {
+                    Map<String, Object> response = apiClient.simulateSgpa(payload);
+                    Platform.runLater(() -> {
+                        result.setText("SGPA: " + response.get("sgpa")
+                                + "\nCredits earned: " + response.get("creditsEarned")
+                                + "\nVerified scheme: " + response.get("schemeVerified")
+                                + "\n\nBackend breakdown:\n" + Objects.toString(response.get("breakdown"), "Unavailable"));
+                        status.setText("Calculation completed.");
+                        calc.setDisable(false);
+                    });
+                } catch (Exception ex) {
+                    Platform.runLater(() -> {
+                        status.setText("VTU calculation failed: " + ex.getMessage());
+                        calc.setDisable(false);
+                    });
+                }
+            }).start();
+        });
+        HBox selectors = new HBox(10, scheme, version);
+        HBox subjectForm = new HBox(10, subCode, credits, marks, passed, add);
+        box.getChildren().addAll(new Label("VTU SGPA Simulator"), selectors, status,
+                new Label("Enter subjects"), subjectForm, subjects, remove, calc, result);
+        VBox.setVgrow(subjects, Priority.ALWAYS);
         mainShell.setCenter(box);
     }
 
