@@ -91,6 +91,11 @@ Batch 4 adds the mentor dashboard using `GET /api/v1/mentors/my-mentees`, which
 returns the current mentor's active assignments. The view displays only the
 student name, USN, assignment type, effective dates, and active status.
 
+Batch 5 adds a paginated, searchable audit viewer behind `AUDIT_READ`.
+Although the controller serializes the full audit entity, the UI retains and
+displays only event timestamp, actor username, action, entity type, and
+approval status.
+
 ## Backend gaps that block complete workflows
 
 - Role-specific dashboards/aggregates for principal, registrar, HOD, faculty,

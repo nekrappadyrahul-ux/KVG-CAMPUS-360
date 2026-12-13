@@ -24,6 +24,7 @@
 - Vaadin batch 2: added a student self-record view and verified-parent linked-student list/search, using only `/api/v1/students/me` and `/api/v1/students/parent/linked`; no client-supplied student identifiers are used.
 - Vaadin batch 3: added a paginated, searchable notification inbox with unread filtering and server-authorized mark-read actions; corrected the client from the nonexistent `/notifications/my` route to `/api/v1/notifications`.
 - Vaadin batch 4: added a permission-gated mentor dashboard over the current user's active mentees, with client-side display filtering to omit unrelated student/staff identifiers.
+- Vaadin batch 5: added the `AUDIT_READ`-gated audit viewer with pagination and search; the UI whitelists event metadata and does not display raw before/after JSON, IP addresses, or session IDs.
 - Backend gap identified: department list/create endpoints accept `collegeId` without binding it to the caller's assignment; no department-management UI is exposed until the backend enforces that scope.
 - Remaining: implement additional permission-gated Vaadin workflows in batches, expand JavaFX REST workflows, and address backend gaps only through separately authorized backend work.
 

@@ -125,6 +125,13 @@ public class BackendApiClient {
         return getMap("/api/v1/admin/system/health");
     }
 
+    public Map<String, Object> auditLogs(int page) {
+        if (page < 0) {
+            throw new IllegalArgumentException("Audit log page must not be negative");
+        }
+        return getMap("/api/v1/audit-logs?page=" + page + "&size=50");
+    }
+
     public Map<String, Object> myStudentProfile() {
         return getMap("/api/v1/students/me");
     }

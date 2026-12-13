@@ -69,6 +69,9 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
         if (apiClient.hasAnyPermission("PLATFORM_MANAGE", "BACKUP_MANAGE", "AUDIT_READ")) {
             links.add(new RouterLink("System Health", SystemHealthView.class));
         }
+        if (apiClient.hasAnyPermission("AUDIT_READ")) {
+            links.add(new RouterLink("Audit Logs", AuditLogView.class));
+        }
         VerticalLayout nav = new VerticalLayout();
         nav.add(links.toArray(Component[]::new));
         nav.setPadding(true);
