@@ -107,5 +107,6 @@ Legend: `[x]` Completed | `[-]` In Progress / Partially Completed | `[ ]` Not St
 - [x] Vaadin batch 3: add paginated notification inbox, unread filter, and mark-read action through the authenticated notification API; focused web compile/tests passed (7/7).
 - [x] Vaadin batch 4: add permission-gated mentor active-mentee dashboard; focused web compile/tests passed (8/8), including assignment-identifier privacy coverage.
 - [x] Vaadin batch 5: add `AUDIT_READ`-gated audit browsing with pagination/search and safe field whitelisting; focused web compile/tests passed (10/10).
+- [x] JavaFX batch 1: fix nested identity/permission parsing and logout contract; add role-labeled dashboard, permission-gated system health, and server-paginated notification inbox (`DesktopApiClientTest`: 4/4).
 - [ ] Implement permission-aware Vaadin dashboards and ERP workflows in tested batches.
 - [ ] Expand JavaFX workflows using only existing authorized backend REST APIs.

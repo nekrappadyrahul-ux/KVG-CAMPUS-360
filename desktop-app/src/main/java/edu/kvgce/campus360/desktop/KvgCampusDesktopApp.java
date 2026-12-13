@@ -2,15 +2,21 @@ package edu.kvgce.campus360.desktop;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
@@ -93,8 +99,21 @@ public class KvgCampusDesktopApp extends Application {
         HBox.setHgrow(spacer, Priority.ALWAYS);
         Button logoutBtn = new Button("Logout");
         logoutBtn.setOnAction(e -> {
-            apiClient.logout();
-            showLoginScene();
+            logoutBtn.setDisable(true);
+            new Thread(() -> {
+                try {
+                    apiClient.logout();
+                    Platform.runLater(this::showLoginScene);
+                } catch (Exception ex) {
+                    Platform.runLater(() -> {
+                        Alert alert = new Alert(Alert.AlertType.WARNING,
+                                "The server could not confirm logout. The local session was cleared.");
+                        alert.setHeaderText("Logout status");
+                        alert.showAndWait();
+                        showLoginScene();
+                    });
+                }
+            }).start();
         });
         topBar.getChildren().addAll(headerTitle, spacer, logoutBtn);
         mainShell.setTop(topBar);
@@ -107,11 +126,18 @@ public class KvgCampusDesktopApp extends Application {
         Button vtuBtn = navButton("VTU Calculator");
         Button searchBtn = navButton("Global Search");
         Button ticketsBtn = navButton("Service Requests");
+        Button notificationsBtn = navButton("Notifications");
         dashBtn.setOnAction(e -> loadDashboardView());
         vtuBtn.setOnAction(e -> loadVtuCalculatorView());
         searchBtn.setOnAction(e -> loadSearchView());
         ticketsBtn.setOnAction(e -> loadServiceRequestsView());
-        sidebar.getChildren().addAll(dashBtn, vtuBtn, searchBtn, ticketsBtn);
+        notificationsBtn.setOnAction(e -> loadNotificationsView());
+        sidebar.getChildren().addAll(dashBtn, vtuBtn, searchBtn, ticketsBtn, notificationsBtn);
+        if (apiClient.hasAnyPermission("PLATFORM_MANAGE", "BACKUP_MANAGE", "AUDIT_READ")) {
+            Button healthBtn = navButton("System Health");
+            healthBtn.setOnAction(e -> loadSystemHealthView());
+            sidebar.getChildren().add(healthBtn);
+        }
         mainShell.setLeft(sidebar);
 
         loadDashboardView();
@@ -128,7 +154,7 @@ public class KvgCampusDesktopApp extends Application {
     private void loadDashboardView() {
         VBox box = new VBox(10);
         box.setPadding(new Insets(20));
-        Label title = new Label("Institutional Dashboard");
+        Label title = new Label(dashboardTitle(apiClient.getRoles()));
         title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #0f2d5c;");
         TextArea output = new TextArea("Loading...");
         output.setEditable(false);
@@ -199,6 +225,60 @@ public class KvgCampusDesktopApp extends Application {
         mainShell.setCenter(box);
     }
 
+    private void loadNotificationsView() {
+        VBox box = new VBox(10);
+        box.setPadding(new Insets(20));
+        Label title = new Label("Notifications");
+        title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #0f2d5c;");
+        NotificationInboxController inbox = new NotificationInboxController();
+        box.getChildren().addAll(title, inbox.controls(), inbox.statusLabel(), inbox.table(),
+                inbox.pagination());
+        VBox.setVgrow(inbox.table(), Priority.ALWAYS);
+        mainShell.setCenter(box);
+        inbox.loadPage(0);
+    }
+
+    private void loadSystemHealthView() {
+        VBox box = new VBox(10);
+        box.setPadding(new Insets(20));
+        Label title = new Label("System Health");
+        title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #0f2d5c;");
+        Label databaseStatus = new Label("Loading system health...");
+        TableView<Map<String, Object>> migrations = new TableView<>();
+        migrations.getColumns().add(mapColumn("Version", "version"));
+        migrations.getColumns().add(mapColumn("Migration", "description"));
+        migrations.getColumns().add(mapColumn("Installed", "installed_on"));
+        migrations.getColumns().add(mapColumn("Successful", "success"));
+        migrations.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        box.getChildren().addAll(title, databaseStatus, new Label("Recent database migrations"), migrations);
+        VBox.setVgrow(migrations, Priority.ALWAYS);
+        mainShell.setCenter(box);
+
+        new Thread(() -> {
+            try {
+                Map<String, Object> health = apiClient.getSystemHealth();
+                Object database = health.get("databaseStatus");
+                if (!(database instanceof String)) {
+                    throw new IllegalStateException("Backend returned an invalid database status");
+                }
+                List<Map<String, Object>> rows = DesktopApiClient.migrationRows(health);
+                Platform.runLater(() -> {
+                    databaseStatus.setText("Database: " + database);
+                    migrations.setItems(FXCollections.observableArrayList(rows));
+                });
+            } catch (Exception ex) {
+                Platform.runLater(() -> databaseStatus.setText("System health could not be loaded."));
+            }
+        }).start();
+    }
+
+    private static TableColumn<Map<String, Object>, String> mapColumn(String title, String field) {
+        TableColumn<Map<String, Object>, String> column = new TableColumn<>(title);
+        column.setCellValueFactory(cell -> new ReadOnlyStringWrapper(
+                Objects.toString(cell.getValue().get(field), "")));
+        return column;
+    }
+
     private void loadServiceRequestsView() {
         VBox box = new VBox(10);
         box.setPadding(new Insets(20));
@@ -222,6 +302,193 @@ public class KvgCampusDesktopApp extends Application {
         }).start());
         box.getChildren().addAll(new Label("Service Requests"), subject, desc, submit, list);
         mainShell.setCenter(box);
+    }
+
+    private static String dashboardTitle(List<String> roles) {
+        Map<String, String> titles = Map.of(
+                "SUPER_ADMIN", "Super Admin Dashboard",
+                "PRINCIPAL", "Principal Dashboard",
+                "REGISTRAR", "Registrar Dashboard",
+                "HOD", "Department Dashboard",
+                "FACULTY", "Faculty Dashboard",
+                "MENTOR", "Mentor Dashboard",
+                "STUDENT", "Student Dashboard",
+                "PARENT", "Parent Dashboard"
+        );
+        return List.of("SUPER_ADMIN", "PRINCIPAL", "REGISTRAR", "HOD", "FACULTY", "MENTOR", "STUDENT", "PARENT")
+                .stream().filter(roles::contains).map(titles::get).findFirst().orElse("My Dashboard");
+    }
+
+    private final class NotificationInboxController {
+
+        private final TextField search = new TextField();
+        private final CheckBox unreadOnly = new CheckBox("Unread only");
+        private final TableView<Map<String, Object>> table = new TableView<>();
+        private final Label status = new Label();
+        private final Label pageStatus = new Label();
+        private final Button previous = new Button("Previous");
+        private final Button next = new Button("Next");
+        private final Button markRead = new Button("Mark selected read");
+        private int page;
+        private int totalPages;
+        private int requestSequence;
+        private List<Map<String, Object>> currentPage = List.of();
+
+        private NotificationInboxController() {
+            search.setPromptText("Search title, message, or channel");
+            search.textProperty().addListener((observable, oldValue, newValue) -> applyFilter());
+            unreadOnly.selectedProperty().addListener((observable, oldValue, selected) -> loadPage(0));
+
+            table.getColumns().add(textColumn("Received", "createdAt"));
+            table.getColumns().add(textColumn("Title", "title"));
+            table.getColumns().add(textColumn("Message", "body"));
+            table.getColumns().add(textColumn("Channel", "channel"));
+            table.getColumns().add(textColumn("Read", "read"));
+            table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+
+            previous.setOnAction(event -> loadPage(page - 1));
+            next.setOnAction(event -> loadPage(page + 1));
+            markRead.setDisable(true);
+            markRead.setOnAction(event -> markSelectedRead());
+            table.getSelectionModel().selectedItemProperty().addListener((observable, oldRow, selected) ->
+                    markRead.setDisable(selected == null || Boolean.TRUE.equals(selected.get("read"))));
+        }
+
+        private HBox controls() {
+            HBox controls = new HBox(10, search, unreadOnly, markRead);
+            controls.setAlignment(Pos.CENTER_LEFT);
+            return controls;
+        }
+
+        private TableView<Map<String, Object>> table() {
+            return table;
+        }
+
+        private Label statusLabel() {
+            return status;
+        }
+
+        private HBox pagination() {
+            return new HBox(10, previous, pageStatus, next);
+        }
+
+        private void loadPage(int requestedPage) {
+            if (requestedPage < 0) {
+                return;
+            }
+            page = requestedPage;
+            boolean unreadFilter = unreadOnly.isSelected();
+            int requestId = ++requestSequence;
+            status.setText("Loading notifications...");
+            previous.setDisable(true);
+            next.setDisable(true);
+            new Thread(() -> {
+                try {
+                    DesktopApiClient.NotificationPage result = apiClient.myNotifications(requestedPage, unreadFilter);
+                    List<Map<String, Object>> displayRows = result.notifications().stream()
+                            .map(NotificationInboxController::displayRecord)
+                            .toList();
+                    Platform.runLater(() -> {
+                        if (requestId != requestSequence) {
+                            return;
+                        }
+                        totalPages = result.totalPages();
+                        if (totalPages > 0 && page >= totalPages) {
+                            loadPage(totalPages - 1);
+                            return;
+                        }
+                        currentPage = displayRows;
+                        status.setText(currentPage.isEmpty() ? "No notifications found."
+                                : result.totalElements() + " notification(s)");
+                        applyFilter();
+                        updatePagination();
+                    });
+                } catch (Exception ex) {
+                    Platform.runLater(() -> {
+                        if (requestId != requestSequence) {
+                            return;
+                        }
+                        currentPage = List.of();
+                        table.setItems(FXCollections.observableArrayList());
+                        totalPages = 0;
+                        status.setText("Notifications could not be loaded.");
+                        updatePagination();
+                    });
+                }
+            }).start();
+        }
+
+        private void applyFilter() {
+            String query = search.getText() == null ? "" : search.getText().trim().toLowerCase(java.util.Locale.ROOT);
+            table.setItems(FXCollections.observableArrayList(currentPage.stream()
+                    .filter(row -> query.isEmpty()
+                            || contains(row.get("title"), query)
+                            || contains(row.get("body"), query)
+                            || contains(row.get("channel"), query))
+                    .toList()));
+            Map<String, Object> selected = table.getSelectionModel().getSelectedItem();
+            markRead.setDisable(selected == null || Boolean.TRUE.equals(selected.get("read")));
+        }
+
+        private void markSelectedRead() {
+            Map<String, Object> selected = table.getSelectionModel().getSelectedItem();
+            if (selected == null || !(selected.get("id") instanceof Number id)) {
+                status.setText("Select an unread notification first.");
+                return;
+            }
+            markRead.setDisable(true);
+            new Thread(() -> {
+                try {
+                    apiClient.markNotificationRead(id.longValue());
+                    Platform.runLater(() -> {
+                        status.setText("Notification marked as read.");
+                        if (unreadOnly.isSelected()) {
+                            loadPage(page);
+                        } else {
+                            selected.put("read", true);
+                            applyFilter();
+                        }
+                    });
+                } catch (Exception ex) {
+                    Platform.runLater(() -> {
+                        status.setText("Notification could not be marked as read.");
+                        markRead.setDisable(false);
+                    });
+                }
+            }).start();
+        }
+
+        private void updatePagination() {
+            previous.setDisable(totalPages == 0 || page == 0);
+            next.setDisable(totalPages == 0 || page + 1 >= totalPages);
+            pageStatus.setText(totalPages == 0 ? "No pages" : "Page " + (page + 1) + " of " + totalPages);
+        }
+
+        private static Map<String, Object> displayRecord(Map<String, Object> notification) {
+            Object id = notification.get("id");
+            if (!(id instanceof Number)) {
+                throw new IllegalStateException("Backend returned a notification without a valid identifier");
+            }
+            Map<String, Object> displayRecord = new java.util.LinkedHashMap<>();
+            displayRecord.put("id", id);
+            displayRecord.put("title", Objects.toString(notification.get("title"), ""));
+            displayRecord.put("body", Objects.toString(notification.get("body"), ""));
+            displayRecord.put("channel", Objects.toString(notification.get("channel"), ""));
+            displayRecord.put("createdAt", Objects.toString(notification.get("createdAt"), ""));
+            displayRecord.put("read", Boolean.TRUE.equals(notification.get("read")));
+            return displayRecord;
+        }
+
+        private static boolean contains(Object value, String query) {
+            return value != null && value.toString().toLowerCase(java.util.Locale.ROOT).contains(query);
+        }
+
+        private static TableColumn<Map<String, Object>, String> textColumn(String title, String field) {
+            TableColumn<Map<String, Object>, String> column = new TableColumn<>(title);
+            column.setCellValueFactory(cell -> new ReadOnlyStringWrapper(
+                    Objects.toString(cell.getValue().get(field), "")));
+            return column;
+        }
     }
 
     public static void main(String[] args) {

@@ -10,6 +10,9 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -20,6 +23,10 @@ public class DesktopApiClient {
     private final ObjectMapper objectMapper;
     private volatile String accessToken;
     private volatile String username;
+    private volatile String refreshToken;
+    private volatile String sessionTokenId;
+    private volatile List<String> roles = List.of();
+    private volatile List<String> permissions = List.of();
 
     public DesktopApiClient(String baseUrl) {
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
@@ -35,29 +42,104 @@ public class DesktopApiClient {
         return username;
     }
 
+    public List<String> getRoles() {
+        return roles;
+    }
+
+    public boolean hasAnyPermission(String... permissionCodes) {
+        for (String code : permissionCodes) {
+            if (permissions.contains(code)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public Map<String, Object> login(String identifier, String password) throws IOException, InterruptedException {
         Map<String, Object> res = postJson("/api/v1/auth/login", Map.of(
                 "identifier", identifier,
                 "password", password,
                 "clientType", "DESKTOP_JAVAFX"
         ), false);
-        this.accessToken = (String) res.get("accessToken");
-        this.username = identifier;
+        Map<String, Object> user = userProfile(res);
+        Object access = res.get("accessToken");
+        Object refresh = res.get("refreshToken");
+        Object tokenId = res.get("sessionTokenId");
+        Object userName = user.get("username");
+        if (!(access instanceof String accessValue) || accessValue.isBlank()
+                || !(refresh instanceof String refreshValue) || refreshValue.isBlank()
+                || !(tokenId instanceof String tokenIdValue) || tokenIdValue.isBlank()
+                || !(userName instanceof String usernameValue) || usernameValue.isBlank()) {
+            throw new IOException("Backend returned an incomplete login response");
+        }
+        List<String> assignedRoles = stringList(user.get("roles"), "roles");
+        List<String> assignedPermissions = stringList(user.get("permissions"), "permissions");
+        this.accessToken = accessValue;
+        this.refreshToken = refreshValue;
+        this.sessionTokenId = tokenIdValue;
+        this.username = usernameValue;
+        this.roles = assignedRoles;
+        this.permissions = assignedPermissions;
         return res;
     }
 
-    public void logout() {
-        if (accessToken != null) {
-            try {
-                postJson("/api/v1/auth/logout", Map.of(), true);
-            } catch (Exception ignored) {}
+    public void logout() throws IOException, InterruptedException {
+        if (accessToken == null) {
+            clearSession();
+            return;
         }
+        try {
+            if (refreshToken == null || refreshToken.isBlank()) {
+                throw new IOException("Refresh token is unavailable; backend logout could not be completed");
+            }
+            postJson("/api/v1/auth/logout", Map.of(
+                    "refreshToken", refreshToken,
+                    "sessionTokenId", sessionTokenId == null ? "" : sessionTokenId
+            ), true);
+        } finally {
+            clearSession();
+        }
+    }
+
+    public NotificationPage myNotifications(int page, boolean unreadOnly) throws IOException, InterruptedException {
+        if (page < 0) {
+            throw new IllegalArgumentException("Notification page must not be negative");
+        }
+        Map<String, Object> response = getMap("/api/v1/notifications?page=" + page
+                + "&size=30&unreadOnly=" + unreadOnly);
+        return parseNotificationPage(response);
+    }
+
+    public Map<String, Object> markNotificationRead(long notificationId) throws IOException, InterruptedException {
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/notifications/" + notificationId + "/read"))
+                .header("Authorization", "Bearer " + requireToken())
+                .POST(HttpRequest.BodyPublishers.noBody()).build();
+        HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+        if (res.statusCode() >= 400) {
+            throw new IOException("HTTP " + res.statusCode() + ": " + res.body());
+        }
+        if (res.body() == null || res.body().isBlank()) {
+            throw new IOException("Backend returned an empty notification response");
+        }
+        return objectMapper.readValue(res.body(), new TypeReference<>() {});
+    }
+
+    private void clearSession() {
         this.accessToken = null;
+        this.refreshToken = null;
+        this.sessionTokenId = null;
         this.username = null;
+        this.roles = List.of();
+        this.permissions = List.of();
     }
 
     public Map<String, Object> getDashboardSummary() throws IOException, InterruptedException {
         return getMap("/api/v1/dashboard/summary");
+    }
+
+    public Map<String, Object> getSystemHealth() throws IOException, InterruptedException {
+        return getMap("/api/v1/admin/system/health");
     }
 
     public Map<String, Object> globalSearch(String query) throws IOException, InterruptedException {
@@ -95,6 +177,81 @@ public class DesktopApiClient {
         }
         return objectMapper.readValue(res.body(), new TypeReference<>() {});
     }
+
+    static Map<String, Object> userProfile(Map<String, Object> response) throws IOException {
+        Object user = response.get("user");
+        if (!(user instanceof Map<?, ?> profile)) {
+            throw new IOException("Backend login response does not contain a user profile");
+        }
+        Map<String, Object> values = new LinkedHashMap<>();
+        profile.forEach((key, value) -> {
+            if (key instanceof String field) {
+                values.put(field, value);
+            }
+        });
+        return values;
+    }
+
+    static List<String> stringList(Object value, String field) throws IOException {
+        if (!(value instanceof Collection<?> values)) {
+            throw new IOException("Backend user profile does not contain " + field);
+        }
+        List<String> strings = new ArrayList<>();
+        for (Object item : values) {
+            if (!(item instanceof String text) || text.isBlank()) {
+                throw new IOException("Backend user profile contains an invalid " + field + " entry");
+            }
+            strings.add(text);
+        }
+        return List.copyOf(strings);
+    }
+
+    static NotificationPage parseNotificationPage(Map<String, Object> response) throws IOException {
+        Object content = response.get("content");
+        Object pageInfo = response.get("page");
+        if (!(content instanceof List<?> rows) || !(pageInfo instanceof Map<?, ?> metadata)
+                || !(metadata.get("totalPages") instanceof Number pages)
+                || !(metadata.get("totalElements") instanceof Number totalElements)) {
+            throw new IOException("Backend returned an invalid paginated notification response");
+        }
+        List<Map<String, Object>> notifications = new ArrayList<>();
+        for (Object row : rows) {
+            if (!(row instanceof Map<?, ?> fields)) {
+                throw new IOException("Backend returned an invalid notification entry");
+            }
+            Map<String, Object> notification = new LinkedHashMap<>();
+            fields.forEach((key, value) -> {
+                if (key instanceof String field) {
+                    notification.put(field, value);
+                }
+            });
+            notifications.add(notification);
+        }
+        return new NotificationPage(List.copyOf(notifications), pages.intValue(), totalElements.longValue());
+    }
+
+    static List<Map<String, Object>> migrationRows(Map<String, Object> response) throws IOException {
+        Object value = response.get("recentMigrations");
+        if (!(value instanceof List<?> rows)) {
+            throw new IOException("Backend returned an invalid migration list");
+        }
+        List<Map<String, Object>> migrations = new ArrayList<>();
+        for (Object row : rows) {
+            if (!(row instanceof Map<?, ?> fields)) {
+                throw new IOException("Backend returned an invalid migration entry");
+            }
+            Map<String, Object> migration = new LinkedHashMap<>();
+            for (String field : List.of("version", "description", "installed_on", "success")) {
+                if (fields.containsKey(field)) {
+                    migration.put(field, fields.get(field));
+                }
+            }
+            migrations.add(migration);
+        }
+        return List.copyOf(migrations);
+    }
+
+    record NotificationPage(List<Map<String, Object>> notifications, int totalPages, long totalElements) {}
 
     private Map<String, Object> postJson(String path, Map<String, Object> body, boolean auth)
             throws IOException, InterruptedException {

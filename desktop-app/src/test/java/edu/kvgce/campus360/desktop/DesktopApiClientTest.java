@@ -1,9 +1,13 @@
 package edu.kvgce.campus360.desktop;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class DesktopApiClientTest {
@@ -14,5 +18,60 @@ class DesktopApiClientTest {
         assertFalse(client.isAuthenticated());
         assertNull(client.getUsername());
         assertThrows(IllegalStateException.class, client::getDashboardSummary);
+    }
+
+    @Test
+    void extractsServerRolesAndPermissionsFromNestedLoginProfile() throws IOException {
+        Map<String, Object> response = Map.of("user", Map.of(
+                "username", "mentor",
+                "roles", List.of("MENTOR"),
+                "permissions", List.of("STUDENT_READ_MENTEES")
+        ));
+
+        Map<String, Object> user = DesktopApiClient.userProfile(response);
+
+        assertEquals("mentor", user.get("username"));
+        assertEquals(List.of("MENTOR"), DesktopApiClient.stringList(user.get("roles"), "roles"));
+        assertEquals(List.of("STUDENT_READ_MENTEES"),
+                DesktopApiClient.stringList(user.get("permissions"), "permissions"));
+    }
+
+    @Test
+    void parsesPagedNotificationsAndRejectsInvalidRows() throws IOException {
+        Map<String, Object> page = Map.of(
+                "content", List.of(Map.of("id", 1, "title", "Attendance update")),
+                "page", Map.of("totalPages", 2, "totalElements", 31)
+        );
+
+        DesktopApiClient.NotificationPage parsed = DesktopApiClient.parseNotificationPage(page);
+
+        assertEquals(1, parsed.notifications().size());
+        assertEquals("Attendance update", parsed.notifications().get(0).get("title"));
+        assertEquals(2, parsed.totalPages());
+        assertEquals(31, parsed.totalElements());
+        assertThrows(IOException.class, () -> DesktopApiClient.parseNotificationPage(Map.of(
+                "content", List.of("bad"),
+                "page", Map.of("totalPages", 1, "totalElements", 1)
+        )));
+    }
+
+    @Test
+    void migrationRowsOmitUnverifiedHealthFlags() throws IOException {
+        Map<String, Object> response = Map.of(
+                "databaseStatus", "UP",
+                "backupDirectoryConfigured", true,
+                "recentMigrations", List.of(Map.of(
+                        "version", "V4",
+                        "description", "Core data",
+                        "installed_on", "2026-01-01",
+                        "success", true
+                ))
+        );
+
+        List<Map<String, Object>> migrations = DesktopApiClient.migrationRows(response);
+
+        assertEquals(1, migrations.size());
+        assertEquals("V4", migrations.get(0).get("version"));
+        assertFalse(migrations.get(0).containsKey("backupDirectoryConfigured"));
     }
 }

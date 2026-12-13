@@ -96,6 +96,12 @@ Although the controller serializes the full audit entity, the UI retains and
 displays only event timestamp, actor username, action, entity type, and
 approval status.
 
+The first JavaFX batch now consumes the same nested login identity and
+permission data, submits the backend-required logout refresh/session fields,
+labels its dashboard from the assigned role, provides a paginated notification
+inbox with unread filtering and server-verified mark-read, and exposes system
+health only for `PLATFORM_MANAGE`, `BACKUP_MANAGE`, or `AUDIT_READ`.
+
 ## Backend gaps that block complete workflows
 
 - Role-specific dashboards/aggregates for principal, registrar, HOD, faculty,
