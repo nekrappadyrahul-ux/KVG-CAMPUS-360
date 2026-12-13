@@ -99,3 +99,9 @@ Legend: `[x]` Completed | `[-]` In Progress / Partially Completed | `[ ]` Not St
 ## Phase 17: Security Audit, Full QA Suite, Packaging & Final Delivery
 - [x] Full multi-module `mvn clean verify` (`BUILD SUCCESS` across root, `backend`, `web-app`, `desktop-app`).
 - [x] Updated `README.md`, `PROJECT_PROGRESS.md`, `IMPLEMENTATION_CHECKLIST.md`, and `AI_PROGRESS_HANDOFF.md`.
+
+## Phase 18: Frontend Completion (In Progress)
+- [x] Document requested-screen coverage, existing API routes/permissions, and backend blockers in `documents/api-documentation/FRONTEND_GAP_ANALYSIS.md`.
+- [x] Vaadin batch 1: retain server-issued roles/permissions, show live permission-scoped role dashboard metrics, add permission-gated system health/migration view, and fix logout request to match the backend contract (`web-app` focused tests: 3/3 passed).
+- [ ] Implement permission-aware Vaadin dashboards and ERP workflows in tested batches.
+- [ ] Expand JavaFX workflows using only existing authorized backend REST APIs.

@@ -16,6 +16,13 @@
 
 ---
 
+## Phase 18 (Frontend Completion — In Progress)
+
+- Added `documents/api-documentation/FRONTEND_GAP_ANALYSIS.md`, mapping the requested dashboards and ERP modules to existing REST routes and their controller authorization, and recording API gaps.
+- Vaadin batch 1: login now consumes the backend's nested `user.roles` and `user.permissions`; dashboard metrics remain server-scoped; system-health navigation is shown only for `PLATFORM_MANAGE`, `BACKUP_MANAGE`, or `AUDIT_READ`.
+- Added a live system-health view for database status and recent migrations. The backend's unconditional `backupDirectoryConfigured` response is intentionally not displayed.
+- Remaining: implement additional permission-gated Vaadin workflows in batches, expand JavaFX REST workflows, and address backend gaps only through separately authorized backend work.
+
 ## 2. Completed Work (Phases 0 & 1)
 
 ### Phase 0 (Baseline Infrastructure & Schema)

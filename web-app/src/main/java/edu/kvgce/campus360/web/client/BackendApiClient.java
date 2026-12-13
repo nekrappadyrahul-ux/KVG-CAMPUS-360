@@ -1,6 +1,8 @@
 package edu.kvgce.campus360.web.client;
 
 import com.vaadin.flow.server.VaadinSession;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,6 +17,9 @@ public class BackendApiClient {
     private static final String SESSION_TOKEN = "kvg_access_token";
     private static final String SESSION_USER = "kvg_username";
     private static final String SESSION_ROLES = "kvg_roles";
+    private static final String SESSION_PERMISSIONS = "kvg_permissions";
+    private static final String SESSION_REFRESH_TOKEN = "kvg_refresh_token";
+    private static final String SESSION_TOKEN_ID = "kvg_session_token_id";
 
     private final RestClient restClient;
 
@@ -22,7 +27,6 @@ public class BackendApiClient {
         this.restClient = RestClient.builder().baseUrl(baseUrl).build();
     }
 
-    @SuppressWarnings("unchecked")
     public Map<String, Object> login(String identifier, String password) {
         Map<String, Object> res = restClient.post()
                 .uri("/api/v1/auth/login")
@@ -30,10 +34,30 @@ public class BackendApiClient {
                 .body(Map.of("identifier", identifier, "password", password, "clientType", "WEB_VAADIN"))
                 .retrieve()
                 .body(new ParameterizedTypeReference<Map<String, Object>>() {});
-        if (res != null && VaadinSession.getCurrent() != null) {
-            VaadinSession.getCurrent().setAttribute(SESSION_TOKEN, res.get("accessToken"));
-            VaadinSession.getCurrent().setAttribute(SESSION_USER, identifier);
-            VaadinSession.getCurrent().setAttribute(SESSION_ROLES, res.get("roles"));
+        if (res == null) {
+            throw new IllegalStateException("Backend returned an empty login response");
+        }
+        Map<String, Object> user = userProfile(res);
+        Object accessToken = res.get("accessToken");
+        Object refreshToken = res.get("refreshToken");
+        Object sessionTokenId = res.get("sessionTokenId");
+        Object username = user.get("username");
+        List<String> roles = stringList(user.get("roles"), "roles");
+        List<String> permissions = stringList(user.get("permissions"), "permissions");
+        if (!(accessToken instanceof String token) || token.isBlank()
+                || !(refreshToken instanceof String refresh) || refresh.isBlank()
+                || !(sessionTokenId instanceof String tokenId) || tokenId.isBlank()
+                || !(username instanceof String userName) || userName.isBlank()) {
+            throw new IllegalStateException("Backend returned an incomplete login response");
+        }
+        VaadinSession session = VaadinSession.getCurrent();
+        if (session != null) {
+            session.setAttribute(SESSION_TOKEN, token);
+            session.setAttribute(SESSION_REFRESH_TOKEN, refresh);
+            session.setAttribute(SESSION_TOKEN_ID, tokenId);
+            session.setAttribute(SESSION_USER, userName);
+            session.setAttribute(SESSION_ROLES, roles);
+            session.setAttribute(SESSION_PERMISSIONS, permissions);
         }
         return res;
     }
@@ -41,16 +65,23 @@ public class BackendApiClient {
     public void logout() {
         String token = currentToken();
         if (token != null) {
+            VaadinSession session = VaadinSession.getCurrent();
+            String refreshToken = session != null ? (String) session.getAttribute(SESSION_REFRESH_TOKEN) : null;
+            String tokenId = session != null ? (String) session.getAttribute(SESSION_TOKEN_ID) : null;
             try {
+                if (refreshToken == null || refreshToken.isBlank()) {
+                    throw new IllegalStateException("Refresh token is unavailable; backend logout could not be completed");
+                }
                 restClient.post().uri("/api/v1/auth/logout")
                         .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(Map.of("refreshToken", refreshToken, "sessionTokenId", tokenId == null ? "" : tokenId))
                         .retrieve().toBodilessEntity();
-            } catch (Exception ignored) {}
-        }
-        if (VaadinSession.getCurrent() != null) {
-            VaadinSession.getCurrent().setAttribute(SESSION_TOKEN, null);
-            VaadinSession.getCurrent().setAttribute(SESSION_USER, null);
-            VaadinSession.getCurrent().setAttribute(SESSION_ROLES, null);
+            } finally {
+                clearSession();
+            }
+        } else {
+            clearSession();
         }
     }
 
@@ -70,8 +101,28 @@ public class BackendApiClient {
         return r instanceof List<?> list ? list.stream().map(Object::toString).toList() : List.of();
     }
 
+    public List<String> currentPermissions() {
+        VaadinSession s = VaadinSession.getCurrent();
+        Object permissions = s != null ? s.getAttribute(SESSION_PERMISSIONS) : null;
+        return permissions instanceof List<?> list ? list.stream().map(Object::toString).toList() : List.of();
+    }
+
+    public boolean hasAnyPermission(String... permissionCodes) {
+        List<String> permissions = currentPermissions();
+        for (String permissionCode : permissionCodes) {
+            if (permissions.contains(permissionCode)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public Map<String, Object> getDashboardSummary() {
         return getMap("/api/v1/dashboard/summary");
+    }
+
+    public Map<String, Object> getSystemHealth() {
+        return getMap("/api/v1/admin/system/health");
     }
 
     public Map<String, Object> globalSearch(String query) {
@@ -103,10 +154,14 @@ public class BackendApiClient {
     }
 
     private Map<String, Object> getMap(String uri) {
-        return restClient.get().uri(uri)
+        Map<String, Object> response = restClient.get().uri(uri)
                 .header("Authorization", "Bearer " + requireToken())
                 .retrieve()
                 .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+        if (response == null) {
+            throw new IllegalStateException("Backend returned an empty response");
+        }
+        return response;
     }
 
     private List<Map<String, Object>> getList(String uri) {
@@ -128,6 +183,39 @@ public class BackendApiClient {
     private String currentToken() {
         VaadinSession s = VaadinSession.getCurrent();
         return s != null ? (String) s.getAttribute(SESSION_TOKEN) : null;
+    }
+
+    static Map<String, Object> userProfile(Map<String, Object> response) {
+        Object user = response.get("user");
+        if (!(user instanceof Map<?, ?> profile)) {
+            throw new IllegalStateException("Backend login response does not contain a user profile");
+        }
+        Map<String, Object> values = new LinkedHashMap<>();
+        profile.forEach((key, value) -> {
+            if (key instanceof String field) {
+                values.put(field, value);
+            }
+        });
+        return values;
+    }
+
+    static List<String> stringList(Object value, String field) {
+        if (!(value instanceof Collection<?> values)) {
+            throw new IllegalStateException("Backend user profile does not contain " + field);
+        }
+        return values.stream().map(Object::toString).toList();
+    }
+
+    private void clearSession() {
+        VaadinSession session = VaadinSession.getCurrent();
+        if (session != null) {
+            session.setAttribute(SESSION_TOKEN, null);
+            session.setAttribute(SESSION_REFRESH_TOKEN, null);
+            session.setAttribute(SESSION_TOKEN_ID, null);
+            session.setAttribute(SESSION_USER, null);
+            session.setAttribute(SESSION_ROLES, null);
+            session.setAttribute(SESSION_PERMISSIONS, null);
+        }
     }
 
     private String requireToken() {

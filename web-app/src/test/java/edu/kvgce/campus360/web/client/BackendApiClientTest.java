@@ -1,0 +1,34 @@
+package edu.kvgce.campus360.web.client;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+class BackendApiClientTest {
+
+    @Test
+    void readsRolesAndPermissionsFromNestedLoginUserProfile() {
+        Map<String, Object> response = Map.of("user", Map.of(
+                "username", "registrar",
+                "roles", List.of("REGISTRAR"),
+                "permissions", List.of("COLLEGE_MANAGE", "STUDENT_MANAGE")
+        ));
+
+        Map<String, Object> user = BackendApiClient.userProfile(response);
+
+        assertThat(user.get("username")).isEqualTo("registrar");
+        assertThat(BackendApiClient.stringList(user.get("roles"), "roles")).containsExactly("REGISTRAR");
+        assertThat(BackendApiClient.stringList(user.get("permissions"), "permissions"))
+                .containsExactly("COLLEGE_MANAGE", "STUDENT_MANAGE");
+    }
+
+    @Test
+    void rejectsLoginResponsesWithoutUserProfile() {
+        assertThatThrownBy(() -> BackendApiClient.userProfile(Map.of("accessToken", "token")))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("user profile");
+    }
+}

@@ -1,11 +1,13 @@
 package edu.kvgce.campus360.web.ui;
 
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.applayout.DrawerToggle;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -13,6 +15,9 @@ import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.RouterLink;
 import edu.kvgce.campus360.web.client.BackendApiClient;
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.web.client.RestClientException;
 
 public class MainLayout extends AppLayout implements BeforeEnterObserver {
 
@@ -25,13 +30,20 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
         logo.getStyle().set("font-size", "18px").set("margin", "0").set("color", "#0f2d5c");
 
         Span userBadge = new Span(apiClient.currentUsername() != null
-                ? apiClient.currentUsername() + " " + apiClient.currentRoles()
+                ? apiClient.currentUsername() + " · " + String.join(", ", apiClient.currentRoles())
                 : "");
         userBadge.getStyle().set("color", "#4a607a").set("font-size", "13px");
 
         Button logoutBtn = new Button("Logout", e -> {
-            apiClient.logout();
-            UI.getCurrent().navigate("login");
+            try {
+                apiClient.logout();
+                UI.getCurrent().navigate("login");
+            } catch (RestClientException | IllegalStateException ex) {
+                Notification.show(
+                        "Logout could not be confirmed by the server. Your local session was cleared.",
+                        4000, Notification.Position.TOP_CENTER);
+                UI.getCurrent().navigate("login");
+            }
         });
 
         HorizontalLayout header = new HorizontalLayout(new DrawerToggle(), logo, userBadge, logoutBtn);
@@ -41,12 +53,16 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
         header.getStyle().set("padding", "8px 16px");
         addToNavbar(header);
 
-        VerticalLayout nav = new VerticalLayout(
-                new RouterLink("Dashboard", DashboardView.class),
-                new RouterLink("VTU SGPA Calculator", AcademicsVtuView.class),
-                new RouterLink("Global Directory & Search", DirectoryView.class),
-                new RouterLink("Campus Hub & Requests", CampusHubView.class)
-        );
+        List<Component> links = new ArrayList<>();
+        links.add(new RouterLink("Dashboard", DashboardView.class));
+        links.add(new RouterLink("VTU SGPA Calculator", AcademicsVtuView.class));
+        links.add(new RouterLink("Global Directory & Search", DirectoryView.class));
+        links.add(new RouterLink("Campus Hub & Requests", CampusHubView.class));
+        if (apiClient.hasAnyPermission("PLATFORM_MANAGE", "BACKUP_MANAGE", "AUDIT_READ")) {
+            links.add(new RouterLink("System Health", SystemHealthView.class));
+        }
+        VerticalLayout nav = new VerticalLayout();
+        nav.add(links.toArray(Component[]::new));
         nav.setPadding(true);
         addToDrawer(nav);
     }
