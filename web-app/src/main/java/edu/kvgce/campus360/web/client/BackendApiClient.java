@@ -125,6 +125,14 @@ public class BackendApiClient {
         return getMap("/api/v1/admin/system/health");
     }
 
+    public Map<String, Object> myStudentProfile() {
+        return getMap("/api/v1/students/me");
+    }
+
+    public List<Map<String, Object>> linkedStudents() {
+        return getList("/api/v1/students/parent/linked");
+    }
+
     public Map<String, Object> globalSearch(String query) {
         return getMap("/api/v1/search?q=" + query);
     }
@@ -165,10 +173,14 @@ public class BackendApiClient {
     }
 
     private List<Map<String, Object>> getList(String uri) {
-        return restClient.get().uri(uri)
+        List<Map<String, Object>> response = restClient.get().uri(uri)
                 .header("Authorization", "Bearer " + requireToken())
                 .retrieve()
                 .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {});
+        if (response == null) {
+            throw new IllegalStateException("Backend returned an empty response");
+        }
+        return response;
     }
 
     private Map<String, Object> postMap(String uri, Map<String, Object> body) {

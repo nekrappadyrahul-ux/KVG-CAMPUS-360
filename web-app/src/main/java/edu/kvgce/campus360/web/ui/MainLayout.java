@@ -58,6 +58,10 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
         links.add(new RouterLink("VTU SGPA Calculator", AcademicsVtuView.class));
         links.add(new RouterLink("Global Directory & Search", DirectoryView.class));
         links.add(new RouterLink("Campus Hub & Requests", CampusHubView.class));
+        if (apiClient.hasAnyPermission("STUDENT_READ_OWN", "PARENT_READ_LINKED")) {
+            links.add(new RouterLink(apiClient.hasAnyPermission("STUDENT_READ_OWN")
+                    ? "My Student Record" : "Linked Students", StudentWorkspaceView.class));
+        }
         if (apiClient.hasAnyPermission("PLATFORM_MANAGE", "BACKUP_MANAGE", "AUDIT_READ")) {
             links.add(new RouterLink("System Health", SystemHealthView.class));
         }

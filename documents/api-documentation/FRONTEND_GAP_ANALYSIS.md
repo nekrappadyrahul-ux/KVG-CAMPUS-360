@@ -77,6 +77,11 @@ server-issued permissions; authenticated-only existing views remain available
 to authenticated users. Dashboard labels may reflect known role codes, but
 data and metrics come exclusively from the backend summary response.
 
+Batch 2 adds the student self-record screen and a searchable parent view of
+verified linked students. These screens call only `/students/me` and
+`/students/parent/linked`, and the parent table intentionally omits personal
+contact and birth-date fields returned in the DTO.
+
 ## Backend gaps that block complete workflows
 
 - Role-specific dashboards/aggregates for principal, registrar, HOD, faculty,

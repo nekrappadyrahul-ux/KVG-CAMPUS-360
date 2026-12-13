@@ -103,5 +103,6 @@ Legend: `[x]` Completed | `[-]` In Progress / Partially Completed | `[ ]` Not St
 ## Phase 18: Frontend Completion (In Progress)
 - [x] Document requested-screen coverage, existing API routes/permissions, and backend blockers in `documents/api-documentation/FRONTEND_GAP_ANALYSIS.md`.
 - [x] Vaadin batch 1: retain server-issued roles/permissions, show live permission-scoped role dashboard metrics, add permission-gated system health/migration view, and fix logout request to match the backend contract (`web-app` focused tests: 3/3 passed).
+- [x] Vaadin batch 2: add current-student and verified-parent linked-student workflows using backend-scoped endpoints; focused web compile/tests passed (4/4), including a parent-data privacy assertion.
 - [ ] Implement permission-aware Vaadin dashboards and ERP workflows in tested batches.
 - [ ] Expand JavaFX workflows using only existing authorized backend REST APIs.
