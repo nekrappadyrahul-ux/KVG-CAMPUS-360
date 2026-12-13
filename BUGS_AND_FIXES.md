@@ -18,6 +18,10 @@
    - **Symptom:** Spring Boot logged a warning when serializing `Page<AuditLog>` directly in `AuditController`.
    - **Fix:** Added `@EnableSpringDataWebSupport(pageSerializationMode = PageSerializationMode.VIA_DTO)` on `KvgCampusBackendApplication`.
 
+3. **MySQL `JSON` Column Validation Failure in `AttendanceService` Audit Logs (Phase 6)**
+   - **Symptom:** `POST /api/v1/attendance/corrections` returned HTTP `500` when passing bare enum strings (`"ABSENT"`) into `audit_logs.previous_value_json` / `new_value_json`.
+   - **Fix:** Wrapped scalar status strings as valid JSON string literals (`"\"" + status + "\""`). Verified passing (`24/24` tests green).
+
 ## Remaining Notes / Non-Blocking Warnings
 - **Mockito Dynamic Agent Warning on JDK 21:** `surefire` logs a standard JDK 21 notice about `byte-buddy-agent` dynamic self-attachment when running tests. Can optionally be silenced later in `maven-surefire-plugin` `<argLine>` with `-XX:+EnableDynamicAgentLoading` or `-javaagent`.
 - **Tests Require `.env` Loaded into Process Env + Running MySQL Container:** Remember to load `.env` variables into the PowerShell process before running `mvn -pl backend test` (or configure an isolated `test` profile / Testcontainers setup in CI).

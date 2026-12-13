@@ -50,9 +50,9 @@ Legend: `[x]` Completed | `[-]` In Progress / Partially Completed | `[ ]` Not St
 - [x] Tests verifying section-scoped mentor announcements never leak to other sections (`23/23` backend tests passing).
 
 ## Phase 6: Timetable & Attendance Management
-- [ ] Timetable builder with faculty/room/lab/class clash detection.
-- [ ] Session-based & subject-wise attendance marking (`PRESENT`, `ABSENT`, `LATE`, `ON_DUTY`, `MEDICAL_LEAVE`, `APPROVED_LEAVE`).
-- [ ] Attendance correction request + HOD approval workflow + audit history + shortage alerts.
+- [x] Timetable builder with faculty/room/lab/class clash detection (`V4__timetable_slots.sql`).
+- [x] Session-based & subject-wise attendance marking (`PRESENT`, `ABSENT`, `LATE`, `ON_DUTY`, `MEDICAL_LEAVE`, `APPROVED_LEAVE`) with faculty allocation check.
+- [x] Attendance correction request + approval workflow + JSON audit history + shortage alerts (`24/24` backend tests passing).
 
 ## Phase 7: VTU Academic Scheme, Syllabus, Assessments & Marks
 - [ ] Scheme version, regulation document upload, verification status (`AWAITING_VERIFICATION` -> `VERIFIED`), grade scale configuration.

@@ -1,7 +1,7 @@
 # PROJECT PROGRESS — KVG CAMPUS 360
 
-**Last Updated:** 2026-12-13 16:48 IST  
-**Current Phase:** **Phase 5 Completed & Verified** -> Ready to start **Phase 6 (Timetable, Attendance & Correction Workflow)**  
+**Last Updated:** 2026-12-13 17:03 IST  
+**Current Phase:** **Phase 6 Completed & Verified** -> Ready to start **Phase 7 (VTU Schemes, Assessments & Marks)**  
 **Project Root:** `C:\Users\nekra\.gemini\antigravity\scratch\KVG-CAMPUS-360`
 
 ---
@@ -90,21 +90,31 @@
    - `AnnouncementIntegrationTest` (1/1 end-to-end suite): Verified section-scoped mentor announcement + `includeParents=true` delivery, cross-section isolation (Section B excluded), revision history, read/acknowledgement, and college-wide notice delivery + notification feed.
    - **Total Backend Suite:** `23 passed, 0 failed, 0 errors, 0 skipped`.
 
+### Phase 6 (Timetable, Course Catalog, Attendance & Correction Workflow — Completed & Verified)
+1. **Flyway Migration `V4__timetable_slots.sql`**: Added `timetable_slots` and `academic_calendar_events`.
+2. **Academics & Attendance Modules (`academics/`, `attendance/`)**:
+   - `Course`, `Subject`, `SubjectAllocation` entities/repos/DTOs/`CourseCatalogService`/`CourseCatalogController`.
+   - `TimetableSlot`, `AcademicCalendarEvent`, `ClassSession`, `AttendanceRecord`, `AttendanceCorrection`, `AttendanceApproval` entities/repos/DTOs.
+   - `TimetableService` with faculty, classroom, laboratory, and section overlap clash detection (`409`).
+   - `AttendanceService` enforcing faculty subject allocation (`403`), computing conducted/attended hours & percentages with low-attendance alerts, and full `PENDING -> APPROVED/REJECTED` correction workflow with immutable `audit_logs` JSON snapshots.
+3. **Verified Test Results (`mvn -pl backend test`)**:
+   - `TimetableAttendanceIntegrationTest` (1/1): Faculty/room clashes (`409`), unallocated faculty blocked (`403`), attendance marking (`201`), low-attendance alert (`0.0%`), student IDOR isolation (`403`), and Principal-approved correction updating student summary to `100.0%`.
+   - **Total Backend Suite:** `24 passed, 0 failed, 0 errors, 0 skipped`.
+
 ---
 
 ## 3. Remaining Tasks
 
-- **Phase 6:** Timetable clash detection, class sessions, attendance marking, correction approval workflow, and attendance analytics.
-- **Phases 7–15:** VTU Schemes/Assessments/Marks; SGPA/CGPA/Backlog/Progression Engine; Mentor Report Cards (OpenPDF) & WhatsApp; Examination Centre; Admissions & Finance; Hostel; Library & Labs; Sports/Projects/Placements; Campus Offices/Grievances/Backups.
-- **Phase 16:** Vaadin 24 Web ERP (`web-app/`) & JavaFX 21 Desktop Client (`desktop-app/`) full integration against `backend/`.
-- **Phase 17:** Security audit, full cross-client QA (`mvn clean verify`), packaging, and acceptance verification (Scenarios 1–24).
+- **Phase 7:** VTU `scheme_versions`, `regulations`, `grade_scales`, `subject_credits`, `assessments`, `marks`, `marks_history`, locking & HOD approval.
+- **Phase 8:** VTU SGPA, CGPA, percentage conversion, degree classification, backlog statuses (`F`/`AB`/`NE`/`DX`/`NS`/`NP`), and vertical progression engine.
+- **Phase 9:** Mentor report cards (OpenPDF) with immutable JSON snapshots, expiring document tokens, and WhatsApp Business API + deep-link fallback.
+- **Phases 10–15:** Examination Centre; Admissions & Finance; Hostel; Library & Labs; Sports/Projects/Placements; Campus Offices/Grievances/Backups.
+- **Phase 16:** Vaadin 24 Web ERP (`web-app/`) & JavaFX 21 Desktop Client (`desktop-app/`) integrated against `backend/`.
+- **Phase 17:** Security audit, full QA (`mvn clean verify`), packaging, and acceptance verification.
 
 ---
 
 ## 4. Exact Stopping Point & Next Task
 
-- **Exact Stopping Point:** Phase 5 is complete, tested (`23/23` passing), and committed on `master`.
-- **Next Exact Task (Start of Phase 6):**
-  1. Inspect `V1__baseline_schema.sql` lines 445–540 (`courses`, `subjects`, `subject_allocations`) and lines 717–790 (`class_sessions`, `attendance_records`, `attendance_corrections`, `attendance_approvals`).
-  2. Implement timetable slots + clash detection, attendance marking, correction requests & HOD approvals, and subject-wise attendance summaries.
-  3. Write Phase 6 unit + MySQL integration tests and run `mvn -pl backend test`.
+- **Exact Stopping Point:** Phase 6 is complete, tested (`24/24` passing), and committed on `master`.
+- **Next Exact Task:** Phase 7 (`scheme_versions`, `grade_scales`, `subject_credits`, `assessments`, `marks`, `marks_history`) followed immediately by Phase 8 (VTU SGPA/CGPA/Backlog/Progression engine).
