@@ -170,4 +170,15 @@ class DesktopApiClientTest {
         assertFalse(page.records().get(0).containsKey("ipAddress"));
         assertFalse(page.records().get(0).containsKey("beforeJson"));
     }
+
+    @Test
+    void validatesInputsAndRequiresAuthForNewDesktopErpEndpoints() {
+        DesktopApiClient client = new DesktopApiClient("http://localhost:8080");
+        assertThrows(IllegalArgumentException.class, () -> client.changePassword("", "NewStrong#1"));
+        assertThrows(IllegalStateException.class, () -> client.changePassword("Old#1", "NewStrong#1"));
+        assertThrows(IllegalStateException.class, () -> client.listStaff(1L, "rao", 0, 20));
+        assertThrows(IllegalStateException.class, () -> client.listStudents(1L, "4KV", 0, 20));
+        assertThrows(IllegalStateException.class, () -> client.listBooks(1L, "java"));
+        assertThrows(IllegalStateException.class, () -> client.listAssessments(1L, 1L));
+    }
 }

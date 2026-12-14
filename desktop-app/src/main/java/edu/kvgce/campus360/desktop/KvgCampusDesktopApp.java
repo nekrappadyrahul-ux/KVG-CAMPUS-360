@@ -14,16 +14,21 @@ import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.util.StringConverter;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -101,6 +106,8 @@ public class KvgCampusDesktopApp extends Application {
         headerTitle.setStyle("-fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold;");
         HBox spacer = new HBox();
         HBox.setHgrow(spacer, Priority.ALWAYS);
+        Button changePwdBtn = new Button("Change Password");
+        changePwdBtn.setOnAction(e -> showChangePasswordDialog());
         Button logoutBtn = new Button("Logout");
         logoutBtn.setOnAction(e -> {
             logoutBtn.setDisable(true);
@@ -119,7 +126,7 @@ public class KvgCampusDesktopApp extends Application {
                 }
             }).start();
         });
-        topBar.getChildren().addAll(headerTitle, spacer, logoutBtn);
+        topBar.getChildren().addAll(headerTitle, spacer, changePwdBtn, logoutBtn);
         mainShell.setTop(topBar);
 
         VBox sidebar = new VBox(8);
@@ -132,7 +139,9 @@ public class KvgCampusDesktopApp extends Application {
         Button ticketsBtn = navButton("Service Requests");
         Button notificationsBtn = navButton("Notifications");
         Button announcementsBtn = navButton("Announcements");
-        Button campusOpsBtn = navButton("Timetable, Exam & Finance");
+        Button campusOpsBtn = new Button("Timetable, Exam, Finance & Library");
+        campusOpsBtn.setMaxWidth(Double.MAX_VALUE);
+        campusOpsBtn.setStyle("-fx-background-color: white; -fx-border-color: #d0dceb;");
         dashBtn.setOnAction(e -> loadDashboardView());
         vtuBtn.setOnAction(e -> loadVtuCalculatorView());
         searchBtn.setOnAction(e -> loadSearchView());
@@ -141,6 +150,16 @@ public class KvgCampusDesktopApp extends Application {
         announcementsBtn.setOnAction(e -> loadAnnouncementsView());
         campusOpsBtn.setOnAction(e -> loadCampusServicesView());
         sidebar.getChildren().addAll(dashBtn, vtuBtn, searchBtn, ticketsBtn, announcementsBtn, notificationsBtn, campusOpsBtn);
+        if (apiClient.hasAnyPermission("STAFF_READ", "STAFF_CREATE", "STUDENT_READ_ALL", "STUDENT_READ_DEPT", "STUDENT_CREATE")) {
+            Button directoryBtn = navButton("Staff & Students");
+            directoryBtn.setOnAction(e -> loadStaffStudentsView());
+            sidebar.getChildren().add(directoryBtn);
+        }
+        if (apiClient.hasAnyPermission("ATTENDANCE_MARK", "MARKS_ENTER", "MARKS_LOCK", "TIMETABLE_READ")) {
+            Button academicOpsBtn = navButton("Attendance & Marks");
+            academicOpsBtn.setOnAction(e -> loadAcademicOpsView());
+            sidebar.getChildren().add(academicOpsBtn);
+        }
         if (apiClient.hasAnyPermission("STUDENT_READ_OWN", "PARENT_READ_LINKED")) {
             Button studentBtn = navButton(apiClient.hasAnyPermission("STUDENT_READ_OWN")
                     ? "My Student Record" : "Linked Students");
@@ -1041,40 +1060,358 @@ public class KvgCampusDesktopApp extends Application {
         }
     }
 
-    private void loadCampusServicesView() {
+    private void showChangePasswordDialog() {
+        Dialog<Void> dialog = new Dialog<>();
+        dialog.setTitle("Change Password");
+        dialog.setHeaderText("Update your KVG CAMPUS 360 password");
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(10);
+        grid.setPadding(new Insets(10));
+        PasswordField currentField = new PasswordField();
+        PasswordField newField = new PasswordField();
+        PasswordField confirmField = new PasswordField();
+        grid.addRow(0, new Label("Current Password:"), currentField);
+        grid.addRow(1, new Label("New Password:"), newField);
+        grid.addRow(2, new Label("Confirm Password:"), confirmField);
+        dialog.getDialogPane().setContent(grid);
+
+        Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
+        okBtn.addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
+            if (!newField.getText().equals(confirmField.getText())) {
+                new Alert(Alert.AlertType.ERROR, "New passwords do not match.").showAndWait();
+                event.consume();
+                return;
+            }
+            try {
+                apiClient.changePassword(currentField.getText(), newField.getText());
+                new Alert(Alert.AlertType.INFORMATION, "Password updated successfully.").showAndWait();
+            } catch (Exception ex) {
+                new Alert(Alert.AlertType.ERROR, "Failed: " + ex.getMessage()).showAndWait();
+                event.consume();
+            }
+        });
+        dialog.showAndWait();
+    }
+
+    private void loadStaffStudentsView() {
         VBox box = new VBox(10);
         box.setPadding(new Insets(20));
-        Label title = new Label("Timetable, Library, Exams & Finance");
+        Label title = new Label("Staff & Student Directory");
         title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #0f2d5c;");
-        TextField idInput = new TextField("1");
-        idInput.setPromptText("Section ID / Student ID / College ID");
-        TextArea output = new TextArea();
-        output.setEditable(false);
 
-        Button ttBtn = new Button("Section Timetable");
-        ttBtn.setOnAction(e -> runAsync(output, () -> apiClient.getSectionTimetable(Long.parseLong(idInput.getText().trim())).toString()));
-        Button libBtn = new Button("My Library Issues");
-        libBtn.setOnAction(e -> runAsync(output, () -> apiClient.myLibraryIssues().toString()));
-        Button examBtn = new Button("Exam Sessions");
-        examBtn.setOnAction(e -> runAsync(output, () -> apiClient.listExamSessions(Long.parseLong(idInput.getText().trim())).toString()));
-        Button finBtn = new Button("Student Invoices");
-        finBtn.setOnAction(e -> runAsync(output, () -> apiClient.getStudentInvoices(Long.parseLong(idInput.getText().trim())).toString()));
+        TabPane tabs = new TabPane();
+        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
 
-        HBox actions = new HBox(8, idInput, ttBtn, libBtn, examBtn, finBtn);
-        box.getChildren().addAll(title, actions, output);
+        // Staff tab
+        VBox staffPane = new VBox(8);
+        staffPane.setPadding(new Insets(10));
+        TextField staffCollege = new TextField("1");
+        staffCollege.setPrefWidth(70);
+        TextField staffQuery = new TextField();
+        staffQuery.setPromptText("Search staff by name or employee code");
+        Button staffSearchBtn = new Button("Search Staff");
+        Label staffStatus = new Label("Ready");
+        TableView<Map<String, Object>> staffTable = mapTable(
+                List.of("ID", "Emp Code", "Name", "Designation", "Department", "Status"),
+                List.of("id", "employeeCode", "fullName", "designationName", "departmentCode", "employmentStatus"));
+        staffSearchBtn.setOnAction(e -> runTableTask(staffStatus, staffTable, () -> {
+            Map<String, Object> page = apiClient.listStaff(Long.parseLong(staffCollege.getText().trim()), staffQuery.getText(), 0, 50);
+            Object content = page.get("content");
+            return content instanceof List<?> list ? castMapList(list) : List.of();
+        }));
+        staffPane.getChildren().addAll(new HBox(8, new Label("College ID:"), staffCollege, staffQuery, staffSearchBtn), staffStatus, staffTable);
+
+        // Student tab
+        VBox studentPane = new VBox(8);
+        studentPane.setPadding(new Insets(10));
+        TextField studentCollege = new TextField("1");
+        studentCollege.setPrefWidth(70);
+        TextField studentQuery = new TextField();
+        studentQuery.setPromptText("Search student by USN or name");
+        Button studentSearchBtn = new Button("Search Students");
+        Label studentStatus = new Label("Ready");
+        TableView<Map<String, Object>> studentTable = mapTable(
+                List.of("ID", "USN", "Name", "Department", "Semester", "Status"),
+                List.of("id", "usn", "fullName", "departmentCode", "currentSemester", "academicStatus"));
+        studentSearchBtn.setOnAction(e -> runTableTask(studentStatus, studentTable, () -> {
+            Map<String, Object> page = apiClient.listStudents(Long.parseLong(studentCollege.getText().trim()), studentQuery.getText(), 0, 50);
+            Object content = page.get("content");
+            return content instanceof List<?> list ? castMapList(list) : List.of();
+        }));
+        studentPane.getChildren().addAll(new HBox(8, new Label("College ID:"), studentCollege, studentQuery, studentSearchBtn), studentStatus, studentTable);
+
+        tabs.getTabs().addAll(new Tab("Staff Directory", staffPane), new Tab("Student Directory", studentPane));
+        VBox.setVgrow(tabs, Priority.ALWAYS);
+        box.getChildren().addAll(title, tabs);
         mainShell.setCenter(box);
     }
 
-    private void runAsync(TextArea target, java.util.concurrent.Callable<String> task) {
-        target.setText("Loading...");
+    private void loadAcademicOpsView() {
+        VBox box = new VBox(10);
+        box.setPadding(new Insets(20));
+        Label title = new Label("Attendance & Assessment Operations");
+        title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #0f2d5c;");
+
+        TabPane tabs = new TabPane();
+        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+
+        // Attendance tab
+        GridPane attForm = new GridPane();
+        attForm.setHgap(10);
+        attForm.setVgap(8);
+        attForm.setPadding(new Insets(12));
+        TextField offeringId = new TextField("1");
+        TextField sessionDate = new TextField(java.time.LocalDate.now().toString());
+        TextField presentIds = new TextField();
+        presentIds.setPromptText("Comma-separated student IDs (e.g. 1,2,3)");
+        TextField absentIds = new TextField();
+        absentIds.setPromptText("Comma-separated absent student IDs");
+        TextField topicField = new TextField();
+        topicField.setPromptText("Topic covered");
+        Label attStatus = new Label("Enter session details to mark attendance.");
+        Button markBtn = new Button("Submit Attendance");
+        markBtn.setOnAction(e -> {
+            attStatus.setText("Submitting attendance...");
+            new Thread(() -> {
+                try {
+                    Map<String, Object> payload = new java.util.LinkedHashMap<>();
+                    payload.put("subjectOfferingId", Long.parseLong(offeringId.getText().trim()));
+                    payload.put("sessionDate", sessionDate.getText().trim());
+                    payload.put("topicCovered", topicField.getText().trim());
+                    payload.put("presentStudentIds", parseLongList(presentIds.getText()));
+                    payload.put("absentStudentIds", parseLongList(absentIds.getText()));
+                    Map<String, Object> res = apiClient.markSessionAttendance(payload);
+                    Platform.runLater(() -> attStatus.setText("Attendance saved: session " + res.get("id")));
+                } catch (Exception ex) {
+                    Platform.runLater(() -> attStatus.setText("Error: " + ex.getMessage()));
+                }
+            }).start();
+        });
+        attForm.addRow(0, new Label("Subject Offering ID:"), offeringId);
+        attForm.addRow(1, new Label("Session Date (YYYY-MM-DD):"), sessionDate);
+        attForm.addRow(2, new Label("Topic Covered:"), topicField);
+        attForm.addRow(3, new Label("Present Student IDs:"), presentIds);
+        attForm.addRow(4, new Label("Absent Student IDs:"), absentIds);
+        attForm.addRow(5, markBtn, attStatus);
+
+        // Assessments tab
+        VBox assessPane = new VBox(8);
+        assessPane.setPadding(new Insets(10));
+        TextField sectionId = new TextField("1");
+        sectionId.setPrefWidth(70);
+        TextField semesterId = new TextField("1");
+        semesterId.setPrefWidth(70);
+        Button loadAssessBtn = new Button("Load Assessments");
+        Button lockAssessBtn = new Button("Lock Selected");
+        Label assessStatus = new Label("Ready");
+        TableView<Map<String, Object>> assessTable = mapTable(
+                List.of("ID", "Title", "Type", "Max Marks", "Status"),
+                List.of("id", "title", "assessmentType", "maxMarks", "lockStatus"));
+        loadAssessBtn.setOnAction(e -> runTableTask(assessStatus, assessTable,
+                () -> apiClient.listAssessments(Long.parseLong(sectionId.getText().trim()), Long.parseLong(semesterId.getText().trim()))));
+        lockAssessBtn.setOnAction(e -> {
+            Map<String, Object> selected = assessTable.getSelectionModel().getSelectedItem();
+            if (selected == null || !(selected.get("id") instanceof Number id)) {
+                assessStatus.setText("Select an assessment row first.");
+                return;
+            }
+            assessStatus.setText("Locking assessment...");
+            new Thread(() -> {
+                try {
+                    apiClient.lockAssessment(id.longValue());
+                    Platform.runLater(() -> {
+                        assessStatus.setText("Assessment " + id + " locked.");
+                        loadAssessBtn.fire();
+                    });
+                } catch (Exception ex) {
+                    Platform.runLater(() -> assessStatus.setText("Error: " + ex.getMessage()));
+                }
+            }).start();
+        });
+        assessPane.getChildren().addAll(new HBox(8, new Label("Section ID:"), sectionId, new Label("Semester ID:"), semesterId, loadAssessBtn, lockAssessBtn), assessStatus, assessTable);
+
+        tabs.getTabs().addAll(new Tab("Mark Attendance", attForm), new Tab("Assessments & Lock", assessPane));
+        VBox.setVgrow(tabs, Priority.ALWAYS);
+        box.getChildren().addAll(title, tabs);
+        mainShell.setCenter(box);
+    }
+
+    private void loadCampusServicesView() {
+        VBox box = new VBox(10);
+        box.setPadding(new Insets(20));
+        Label title = new Label("Timetable, Examinations, Finance & Library");
+        title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #0f2d5c;");
+
+        TabPane tabs = new TabPane();
+        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+
+        // Timetable tab
+        VBox ttPane = new VBox(8);
+        ttPane.setPadding(new Insets(10));
+        TextField ttSection = new TextField("1");
+        ttSection.setPrefWidth(70);
+        Button ttBtn = new Button("Load Timetable");
+        Label ttStatus = new Label("Ready");
+        TableView<Map<String, Object>> ttTable = mapTable(
+                List.of("Day", "Slot", "Start", "End", "Subject", "Room"),
+                List.of("dayOfWeek", "slotOrder", "startTime", "endTime", "subjectCode", "roomCode"));
+        ttBtn.setOnAction(e -> runTableTask(ttStatus, ttTable, () -> apiClient.getSectionTimetable(Long.parseLong(ttSection.getText().trim()))));
+        ttPane.getChildren().addAll(new HBox(8, new Label("Section ID:"), ttSection, ttBtn), ttStatus, ttTable);
+
+        // Exams tab
+        VBox examPane = new VBox(8);
+        examPane.setPadding(new Insets(10));
+        TextField examCollege = new TextField("1");
+        examCollege.setPrefWidth(70);
+        TextField hallStudentId = new TextField();
+        hallStudentId.setPromptText("Student ID for hall ticket");
+        Button examBtn = new Button("Load Exam Sessions");
+        Button hallTicketBtn = new Button("Issue Hall Ticket");
+        Label examStatus = new Label("Ready");
+        TableView<Map<String, Object>> examTable = mapTable(
+                List.of("ID", "Name", "Type", "Start", "End", "Status"),
+                List.of("id", "name", "examType", "startDate", "endDate", "status"));
+        examBtn.setOnAction(e -> runTableTask(examStatus, examTable, () -> apiClient.listExamSessions(Long.parseLong(examCollege.getText().trim()))));
+        hallTicketBtn.setOnAction(e -> {
+            Map<String, Object> selected = examTable.getSelectionModel().getSelectedItem();
+            if (selected == null || !(selected.get("id") instanceof Number sessionId)) {
+                examStatus.setText("Select an exam session first.");
+                return;
+            }
+            new Thread(() -> {
+                try {
+                    Map<String, Object> ticket = apiClient.issueHallTicket(sessionId.longValue(), Long.parseLong(hallStudentId.getText().trim()));
+                    Platform.runLater(() -> examStatus.setText("Hall ticket issued: " + ticket.get("ticketNumber")));
+                } catch (Exception ex) {
+                    Platform.runLater(() -> examStatus.setText("Error: " + ex.getMessage()));
+                }
+            }).start();
+        });
+        examPane.getChildren().addAll(new HBox(8, new Label("College ID:"), examCollege, examBtn, hallStudentId, hallTicketBtn), examStatus, examTable);
+
+        // Finance tab
+        VBox finPane = new VBox(8);
+        finPane.setPadding(new Insets(10));
+        TextField finStudent = new TextField("1");
+        finStudent.setPrefWidth(70);
+        Button finBtn = new Button("Load Invoices");
+        TextField payAmount = new TextField();
+        payAmount.setPromptText("Amount");
+        payAmount.setPrefWidth(90);
+        TextField payRef = new TextField();
+        payRef.setPromptText("Reference / Receipt");
+        Button payBtn = new Button("Record Payment");
+        Label finStatus = new Label("Ready");
+        TableView<Map<String, Object>> finTable = mapTable(
+                List.of("ID", "Invoice No", "Total", "Paid", "Due", "Status"),
+                List.of("id", "invoiceNumber", "totalAmount", "paidAmount", "dueDate", "status"));
+        finBtn.setOnAction(e -> runTableTask(finStatus, finTable, () -> apiClient.getStudentInvoices(Long.parseLong(finStudent.getText().trim()))));
+        payBtn.setOnAction(e -> {
+            Map<String, Object> selected = finTable.getSelectionModel().getSelectedItem();
+            if (selected == null || !(selected.get("id") instanceof Number invoiceId)) {
+                finStatus.setText("Select an invoice row first.");
+                return;
+            }
+            new Thread(() -> {
+                try {
+                    Map<String, Object> payment = apiClient.recordPayment(Map.of(
+                            "invoiceId", invoiceId.longValue(),
+                            "amount", new java.math.BigDecimal(payAmount.getText().trim()),
+                            "paymentMode", "ONLINE",
+                            "transactionReference", payRef.getText().trim()));
+                    Platform.runLater(() -> {
+                        finStatus.setText("Payment recorded: " + payment.get("receiptNumber"));
+                        finBtn.fire();
+                    });
+                } catch (Exception ex) {
+                    Platform.runLater(() -> finStatus.setText("Error: " + ex.getMessage()));
+                }
+            }).start();
+        });
+        finPane.getChildren().addAll(new HBox(8, new Label("Student ID:"), finStudent, finBtn, payAmount, payRef, payBtn), finStatus, finTable);
+
+        // Library tab
+        VBox libPane = new VBox(8);
+        libPane.setPadding(new Insets(10));
+        TextField libCollege = new TextField("1");
+        libCollege.setPrefWidth(60);
+        TextField libQuery = new TextField();
+        libQuery.setPromptText("Search books by title/ISBN/author");
+        Button searchBooksBtn = new Button("Search Catalogue");
+        Button myIssuesBtn = new Button("My Library Issues");
+        Label libStatus = new Label("Ready");
+        TableView<Map<String, Object>> libTable = mapTable(
+                List.of("ID", "Title", "Author/ISBN", "Status/Available", "Due Date"),
+                List.of("id", "title", "author", "availableCopies", "dueDate"));
+        searchBooksBtn.setOnAction(e -> runTableTask(libStatus, libTable, () -> apiClient.listBooks(Long.parseLong(libCollege.getText().trim()), libQuery.getText())));
+        myIssuesBtn.setOnAction(e -> runTableTask(libStatus, libTable, apiClient::myLibraryIssues));
+        libPane.getChildren().addAll(new HBox(8, new Label("College ID:"), libCollege, libQuery, searchBooksBtn, myIssuesBtn), libStatus, libTable);
+
+        tabs.getTabs().addAll(
+                new Tab("Timetable", ttPane),
+                new Tab("Examinations", examPane),
+                new Tab("Finance", finPane),
+                new Tab("Library", libPane));
+        VBox.setVgrow(tabs, Priority.ALWAYS);
+        box.getChildren().addAll(title, tabs);
+        mainShell.setCenter(box);
+    }
+
+    private TableView<Map<String, Object>> mapTable(List<String> headers, List<String> fields) {
+        TableView<Map<String, Object>> table = new TableView<>();
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        for (int i = 0; i < headers.size(); i++) {
+            String field = fields.get(i);
+            TableColumn<Map<String, Object>, String> col = new TableColumn<>(headers.get(i));
+            col.setCellValueFactory(cell -> new ReadOnlyStringWrapper(Objects.toString(cell.getValue().get(field), "")));
+            table.getColumns().add(col);
+        }
+        VBox.setVgrow(table, Priority.ALWAYS);
+        return table;
+    }
+
+    private void runTableTask(Label status, TableView<Map<String, Object>> table,
+                              java.util.concurrent.Callable<List<Map<String, Object>>> task) {
+        status.setText("Loading...");
         new Thread(() -> {
             try {
-                String res = task.call();
-                Platform.runLater(() -> target.setText(res));
+                List<Map<String, Object>> rows = task.call();
+                Platform.runLater(() -> {
+                    table.setItems(FXCollections.observableArrayList(rows));
+                    status.setText(rows.size() + " record(s) loaded.");
+                });
             } catch (Exception ex) {
-                Platform.runLater(() -> target.setText("Error: " + ex.getMessage()));
+                Platform.runLater(() -> status.setText("Error: " + ex.getMessage()));
             }
         }).start();
+    }
+
+    private static List<Long> parseLongList(String csv) {
+        if (csv == null || csv.isBlank()) {
+            return List.of();
+        }
+        List<Long> ids = new java.util.ArrayList<>();
+        for (String part : csv.split(",")) {
+            String trimmed = part.trim();
+            if (!trimmed.isEmpty()) {
+                ids.add(Long.parseLong(trimmed));
+            }
+        }
+        return ids;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> castMapList(List<?> list) {
+        List<Map<String, Object>> rows = new java.util.ArrayList<>();
+        for (Object item : list) {
+            if (item instanceof Map<?, ?> map) {
+                rows.add((Map<String, Object>) map);
+            }
+        }
+        return rows;
     }
 
     public static void main(String[] args) {

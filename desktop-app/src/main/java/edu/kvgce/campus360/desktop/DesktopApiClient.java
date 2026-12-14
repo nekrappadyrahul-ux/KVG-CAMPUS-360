@@ -226,6 +226,62 @@ public class DesktopApiClient {
         return getList("/api/v1/finance/students/" + studentId + "/invoices");
     }
 
+    public void changePassword(String currentPassword, String newPassword) throws IOException, InterruptedException {
+        if (currentPassword == null || currentPassword.isBlank() || newPassword == null || newPassword.isBlank()) {
+            throw new IllegalArgumentException("Current and new password are required");
+        }
+        postJson("/api/v1/auth/change-password", Map.of(
+                "currentPassword", currentPassword,
+                "newPassword", newPassword
+        ), true);
+    }
+
+    public Map<String, Object> listStaff(long collegeId, String query, int page, int size)
+            throws IOException, InterruptedException {
+        String q = (query == null || query.isBlank()) ? ""
+                : "&query=" + URLEncoder.encode(query.trim(), StandardCharsets.UTF_8);
+        return getMap("/api/v1/staff?collegeId=" + collegeId + "&page=" + page + "&size=" + size + q);
+    }
+
+    public Map<String, Object> listStudents(long collegeId, String query, int page, int size)
+            throws IOException, InterruptedException {
+        String q = (query == null || query.isBlank()) ? ""
+                : "&query=" + URLEncoder.encode(query.trim(), StandardCharsets.UTF_8);
+        return getMap("/api/v1/students?collegeId=" + collegeId + "&page=" + page + "&size=" + size + q);
+    }
+
+    public Map<String, Object> markSessionAttendance(Map<String, Object> payload)
+            throws IOException, InterruptedException {
+        return postJson("/api/v1/attendance/sessions", payload, true);
+    }
+
+    public List<Map<String, Object>> listAssessments(long sectionId, long semesterId)
+            throws IOException, InterruptedException {
+        return getList("/api/v1/assessments?sectionId=" + sectionId + "&semesterId=" + semesterId);
+    }
+
+    public Map<String, Object> lockAssessment(long assessmentId) throws IOException, InterruptedException {
+        return postJson("/api/v1/assessments/" + assessmentId + "/lock", Map.of(), true);
+    }
+
+    public Map<String, Object> issueHallTicket(long sessionId, long studentId)
+            throws IOException, InterruptedException {
+        return postJson("/api/v1/examinations/sessions/" + sessionId + "/students/" + studentId + "/hall-ticket",
+                Map.of(), true);
+    }
+
+    public Map<String, Object> recordPayment(Map<String, Object> payload)
+            throws IOException, InterruptedException {
+        return postJson("/api/v1/finance/payments", payload, true);
+    }
+
+    public List<Map<String, Object>> listBooks(long collegeId, String query)
+            throws IOException, InterruptedException {
+        String q = (query == null || query.isBlank()) ? ""
+                : "&query=" + URLEncoder.encode(query.trim(), StandardCharsets.UTF_8);
+        return getList("/api/v1/library/books?collegeId=" + collegeId + q);
+    }
+
 
     private Map<String, Object> getMap(String path) throws IOException, InterruptedException {
         HttpRequest req = HttpRequest.newBuilder()
