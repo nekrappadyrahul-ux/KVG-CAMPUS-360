@@ -205,6 +205,79 @@ public class BackendApiClient {
         return postMap("/api/v1/service-requests", payload);
     }
 
+    public void changePassword(String currentPassword, String newPassword) {
+        restClient.post().uri("/api/v1/auth/change-password")
+                .header("Authorization", "Bearer " + requireToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("currentPassword", currentPassword, "newPassword", newPassword))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    public List<Map<String, Object>> listColleges() {
+        return getList("/api/v1/institution/colleges");
+    }
+
+    public List<Map<String, Object>> listDepartments(long collegeId, boolean activeOnly) {
+        return getList("/api/v1/institution/departments?collegeId=" + collegeId + "&activeOnly=" + activeOnly);
+    }
+
+    public Map<String, Object> createDepartment(Map<String, Object> payload) {
+        return postMap("/api/v1/institution/departments", payload);
+    }
+
+    public Map<String, Object> archiveDepartment(long departmentId) {
+        return postMap("/api/v1/institution/departments/" + departmentId + "/archive", Map.of());
+    }
+
+    public Map<String, Object> restoreDepartment(long departmentId) {
+        return postMap("/api/v1/institution/departments/" + departmentId + "/restore", Map.of());
+    }
+
+    public List<Map<String, Object>> listProgrammes(long collegeId, boolean activeOnly) {
+        return getList("/api/v1/institution/programmes?collegeId=" + collegeId + "&activeOnly=" + activeOnly);
+    }
+
+    public Map<String, Object> createProgramme(Map<String, Object> payload) {
+        return postMap("/api/v1/institution/programmes", payload);
+    }
+
+    public Map<String, Object> archiveProgramme(long programmeId) {
+        return postMap("/api/v1/institution/programmes/" + programmeId + "/archive", Map.of());
+    }
+
+    public Map<String, Object> restoreProgramme(long programmeId) {
+        return postMap("/api/v1/institution/programmes/" + programmeId + "/restore", Map.of());
+    }
+
+    public List<Map<String, Object>> listAcademicYears(long collegeId) {
+        return getList("/api/v1/institution/academic-years?collegeId=" + collegeId);
+    }
+
+    public Map<String, Object> createAcademicYear(Map<String, Object> payload) {
+        return postMap("/api/v1/institution/academic-years", payload);
+    }
+
+    public Map<String, Object> setCurrentAcademicYear(long academicYearId) {
+        return postMap("/api/v1/institution/academic-years/" + academicYearId + "/set-current", Map.of());
+    }
+
+    public List<Map<String, Object>> listSemesters(long academicYearId) {
+        return getList("/api/v1/institution/semesters?academicYearId=" + academicYearId);
+    }
+
+    public Map<String, Object> createSemester(Map<String, Object> payload) {
+        return postMap("/api/v1/institution/semesters", payload);
+    }
+
+    public List<Map<String, Object>> listSections(long departmentId, long academicYearId) {
+        return getList("/api/v1/institution/sections?departmentId=" + departmentId + "&academicYearId=" + academicYearId);
+    }
+
+    public Map<String, Object> createSection(Map<String, Object> payload) {
+        return postMap("/api/v1/institution/sections", payload);
+    }
+
     private Map<String, Object> getMap(String uri) {
         Map<String, Object> response = restClient.get().uri(uri)
                 .header("Authorization", "Bearer " + requireToken())

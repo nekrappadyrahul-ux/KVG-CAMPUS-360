@@ -60,6 +60,9 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
         links.add(new RouterLink("Campus Hub & Requests", CampusHubView.class));
         links.add(new RouterLink("Announcements", AnnouncementFeedView.class));
         links.add(new RouterLink("Notifications", NotificationInboxView.class));
+        if (apiClient.hasAnyPermission("COLLEGE_MANAGE", "DEPARTMENT_MANAGE_ALL", "DEPARTMENT_MANAGE_OWN", "PLATFORM_MANAGE")) {
+            links.add(new RouterLink("Institution & Academics", InstitutionAdminView.class));
+        }
         if (apiClient.hasAnyPermission("STUDENT_READ_OWN", "PARENT_READ_LINKED")) {
             links.add(new RouterLink(apiClient.hasAnyPermission("STUDENT_READ_OWN")
                     ? "My Student Record" : "Linked Students", StudentWorkspaceView.class));
@@ -73,6 +76,7 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
         if (apiClient.hasAnyPermission("AUDIT_READ")) {
             links.add(new RouterLink("Audit Logs", AuditLogView.class));
         }
+        links.add(new RouterLink("Change Password", ChangePasswordView.class));
         VerticalLayout nav = new VerticalLayout();
         nav.add(links.toArray(Component[]::new));
         nav.setPadding(true);
