@@ -160,6 +160,10 @@ public class BackendApiClient {
         return postMap("/api/v1/vtu/calculator/simulate", payload);
     }
 
+    public List<Map<String, Object>> myLibraryIssues() {
+        return getList("/api/v1/library/my-issues");
+    }
+
     public Map<String, Object> myAnnouncements(int page, int size) {
         if (page < 0 || size < 1 || size > 100) {
             throw new IllegalArgumentException("Announcement page or size is invalid");
