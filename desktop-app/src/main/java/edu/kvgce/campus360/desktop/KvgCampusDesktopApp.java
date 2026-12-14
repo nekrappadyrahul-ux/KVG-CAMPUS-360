@@ -132,13 +132,15 @@ public class KvgCampusDesktopApp extends Application {
         Button ticketsBtn = navButton("Service Requests");
         Button notificationsBtn = navButton("Notifications");
         Button announcementsBtn = navButton("Announcements");
+        Button campusOpsBtn = navButton("Timetable, Exam & Finance");
         dashBtn.setOnAction(e -> loadDashboardView());
         vtuBtn.setOnAction(e -> loadVtuCalculatorView());
         searchBtn.setOnAction(e -> loadSearchView());
         ticketsBtn.setOnAction(e -> loadServiceRequestsView());
         notificationsBtn.setOnAction(e -> loadNotificationsView());
         announcementsBtn.setOnAction(e -> loadAnnouncementsView());
-        sidebar.getChildren().addAll(dashBtn, vtuBtn, searchBtn, ticketsBtn, announcementsBtn, notificationsBtn);
+        campusOpsBtn.setOnAction(e -> loadCampusServicesView());
+        sidebar.getChildren().addAll(dashBtn, vtuBtn, searchBtn, ticketsBtn, announcementsBtn, notificationsBtn, campusOpsBtn);
         if (apiClient.hasAnyPermission("STUDENT_READ_OWN", "PARENT_READ_LINKED")) {
             Button studentBtn = navButton(apiClient.hasAnyPermission("STUDENT_READ_OWN")
                     ? "My Student Record" : "Linked Students");
@@ -1037,6 +1039,42 @@ public class KvgCampusDesktopApp extends Application {
                     Objects.toString(cell.getValue().get(field), "")));
             return column;
         }
+    }
+
+    private void loadCampusServicesView() {
+        VBox box = new VBox(10);
+        box.setPadding(new Insets(20));
+        Label title = new Label("Timetable, Library, Exams & Finance");
+        title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #0f2d5c;");
+        TextField idInput = new TextField("1");
+        idInput.setPromptText("Section ID / Student ID / College ID");
+        TextArea output = new TextArea();
+        output.setEditable(false);
+
+        Button ttBtn = new Button("Section Timetable");
+        ttBtn.setOnAction(e -> runAsync(output, () -> apiClient.getSectionTimetable(Long.parseLong(idInput.getText().trim())).toString()));
+        Button libBtn = new Button("My Library Issues");
+        libBtn.setOnAction(e -> runAsync(output, () -> apiClient.myLibraryIssues().toString()));
+        Button examBtn = new Button("Exam Sessions");
+        examBtn.setOnAction(e -> runAsync(output, () -> apiClient.listExamSessions(Long.parseLong(idInput.getText().trim())).toString()));
+        Button finBtn = new Button("Student Invoices");
+        finBtn.setOnAction(e -> runAsync(output, () -> apiClient.getStudentInvoices(Long.parseLong(idInput.getText().trim())).toString()));
+
+        HBox actions = new HBox(8, idInput, ttBtn, libBtn, examBtn, finBtn);
+        box.getChildren().addAll(title, actions, output);
+        mainShell.setCenter(box);
+    }
+
+    private void runAsync(TextArea target, java.util.concurrent.Callable<String> task) {
+        target.setText("Loading...");
+        new Thread(() -> {
+            try {
+                String res = task.call();
+                Platform.runLater(() -> target.setText(res));
+            } catch (Exception ex) {
+                Platform.runLater(() -> target.setText("Error: " + ex.getMessage()));
+            }
+        }).start();
     }
 
     public static void main(String[] args) {

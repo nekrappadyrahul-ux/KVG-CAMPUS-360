@@ -210,6 +210,23 @@ public class DesktopApiClient {
         return postJson("/api/v1/service-requests", payload, true);
     }
 
+    public List<Map<String, Object>> getSectionTimetable(long sectionId) throws IOException, InterruptedException {
+        return getList("/api/v1/timetable/sections/" + sectionId);
+    }
+
+    public List<Map<String, Object>> myLibraryIssues() throws IOException, InterruptedException {
+        return getList("/api/v1/library/my-issues");
+    }
+
+    public List<Map<String, Object>> listExamSessions(long collegeId) throws IOException, InterruptedException {
+        return getList("/api/v1/examinations/sessions?collegeId=" + collegeId);
+    }
+
+    public List<Map<String, Object>> getStudentInvoices(long studentId) throws IOException, InterruptedException {
+        return getList("/api/v1/finance/students/" + studentId + "/invoices");
+    }
+
+
     private Map<String, Object> getMap(String path) throws IOException, InterruptedException {
         HttpRequest req = HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl + path))

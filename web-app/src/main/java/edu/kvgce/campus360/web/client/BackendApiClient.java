@@ -367,6 +367,55 @@ public class BackendApiClient {
         return postMap("/api/v1/assessments/" + assessmentId + "/reopen", Map.of("reason", reason));
     }
 
+    public List<Map<String, Object>> listExamSessions(long collegeId) {
+        return getList("/api/v1/examinations/sessions?collegeId=" + collegeId);
+    }
+
+    public Map<String, Object> createExamSession(Map<String, Object> payload) {
+        return postMap("/api/v1/examinations/sessions", payload);
+    }
+
+    public Map<String, Object> issueHallTicket(long sessionId, long studentId) {
+        return postMap("/api/v1/examinations/sessions/" + sessionId + "/students/" + studentId + "/hall-ticket", Map.of());
+    }
+
+    public List<Map<String, Object>> getStudentInvoices(long studentId) {
+        return getList("/api/v1/finance/students/" + studentId + "/invoices");
+    }
+
+    public Map<String, Object> createInvoice(Map<String, Object> payload) {
+        return postMap("/api/v1/finance/invoices", payload);
+    }
+
+    public Map<String, Object> recordPayment(Map<String, Object> payload) {
+        return postMap("/api/v1/finance/payments", payload);
+    }
+
+    public List<Map<String, Object>> listHostels(long collegeId) {
+        return getList("/api/v1/hostels?collegeId=" + collegeId);
+    }
+
+    public Map<String, Object> createHostel(Map<String, Object> payload) {
+        return postMap("/api/v1/hostels", payload);
+    }
+
+    public List<Map<String, Object>> listBooks(long collegeId, String query) {
+        String q = (query == null || query.isBlank()) ? "" : "&query=" + query.trim();
+        return getList("/api/v1/library/books?collegeId=" + collegeId + q);
+    }
+
+    public Map<String, Object> addBook(Map<String, Object> payload) {
+        return postMap("/api/v1/library/books", payload);
+    }
+
+    public List<Map<String, Object>> listLabEquipment(long laboratoryId) {
+        return getList("/api/v1/laboratories/equipment?laboratoryId=" + laboratoryId);
+    }
+
+    public List<Map<String, Object>> listPlacementDrives(long academicYearId) {
+        return getList("/api/v1/campus/placements/drives?academicYearId=" + academicYearId);
+    }
+
     private Map<String, Object> getMap(String uri) {
         Map<String, Object> response = restClient.get().uri(uri)
                 .header("Authorization", "Bearer " + requireToken())
