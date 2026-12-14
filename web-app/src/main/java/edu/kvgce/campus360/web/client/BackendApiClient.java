@@ -278,6 +278,41 @@ public class BackendApiClient {
         return postMap("/api/v1/institution/sections", payload);
     }
 
+    public Map<String, Object> listStaff(long collegeId, String query, int page, int size) {
+        String q = (query == null || query.isBlank()) ? "" : "&query=" + query.trim();
+        return getMap("/api/v1/staff?collegeId=" + collegeId + "&page=" + page + "&size=" + size + q);
+    }
+
+    public Map<String, Object> onboardStaff(Map<String, Object> payload) {
+        return postMap("/api/v1/staff", payload);
+    }
+
+    public List<Map<String, Object>> listDesignations(long collegeId) {
+        return getList("/api/v1/staff/designations?collegeId=" + collegeId);
+    }
+
+    public List<Map<String, Object>> getOrgHierarchy(long collegeId) {
+        return getList("/api/v1/staff/hierarchy?collegeId=" + collegeId);
+    }
+
+    public List<Map<String, Object>> listHodAppointments(long departmentId) {
+        return getList("/api/v1/staff/hod-appointments?departmentId=" + departmentId);
+    }
+
+    public Map<String, Object> proposeHodAppointment(Map<String, Object> payload) {
+        return postMap("/api/v1/staff/hod-appointments", payload);
+    }
+
+    public Map<String, Object> approveHodAppointment(long id, String remarks) {
+        return postMap("/api/v1/staff/hod-appointments/" + id + "/approve",
+                Map.of("remarks", remarks == null ? "Approved" : remarks));
+    }
+
+    public Map<String, Object> rejectHodAppointment(long id, String remarks) {
+        return postMap("/api/v1/staff/hod-appointments/" + id + "/reject",
+                Map.of("remarks", remarks == null ? "Rejected" : remarks));
+    }
+
     private Map<String, Object> getMap(String uri) {
         Map<String, Object> response = restClient.get().uri(uri)
                 .header("Authorization", "Bearer " + requireToken())
