@@ -28,7 +28,7 @@ Thumbs.db
 
 # Vaadin frontend generated files
 node_modules/
-frontend/generated/
+**/frontend/generated/
 vaadin-bundle-*
 
 # Logs & temporary uploads
