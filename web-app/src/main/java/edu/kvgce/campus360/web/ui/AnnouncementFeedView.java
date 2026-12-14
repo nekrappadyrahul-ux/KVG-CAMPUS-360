@@ -2,12 +2,17 @@ package edu.kvgce.campus360.web.ui;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.checkbox.Checkbox;
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.details.Details;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.textfield.IntegerField;
+import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
@@ -68,8 +73,87 @@ public class AnnouncementFeedView extends VerticalLayout {
         HorizontalLayout filters = new HorizontalLayout(search, refresh);
         filters.setWidthFull();
         filters.setAlignItems(Alignment.END);
+        if (apiClient.hasAnyPermission("ANNOUNCEMENT_PUBLISH_COLLEGE", "ANNOUNCEMENT_PUBLISH_SCOPED")) {
+            add(buildComposer());
+        }
         add(filters, status, announcements, new HorizontalLayout(previous, pageStatus, next));
         loadPage(0);
+    }
+
+    private Component buildComposer() {
+        IntegerField collegeId = new IntegerField("College ID");
+        collegeId.setValue(1);
+        TextField title = new TextField("Title");
+        title.setWidthFull();
+        ComboBox<String> category = new ComboBox<>("Category",
+                "GENERAL", "ACADEMIC", "EXAMINATION", "ATTENDANCE", "HOLIDAY", "EMERGENCY",
+                "HOSTEL", "PLACEMENT", "SPORTS", "EVENTS", "FEES", "IMPORTANT_NOTICE");
+        category.setValue("ACADEMIC");
+        ComboBox<String> priority = new ComboBox<>("Priority", "LOW", "NORMAL", "HIGH", "URGENT");
+        priority.setValue("NORMAL");
+        ComboBox<String> audienceType = new ComboBox<>("Audience",
+                "ENTIRE_COLLEGE", "PRINCIPAL_ADMIN", "ALL_STAFF", "ALL_FACULTY",
+                "DEPARTMENT", "DEPARTMENT_YEAR", "DEPARTMENT_SEMESTER", "SECTION",
+                "ALL_PARENTS", "HOSTEL_RESIDENTS", "EXAMINATION_USERS", "PLACEMENT_USERS");
+        audienceType.setValue("ENTIRE_COLLEGE");
+        IntegerField departmentId = new IntegerField("Department ID (optional)");
+        IntegerField sectionId = new IntegerField("Section ID (optional)");
+        Checkbox includeParents = new Checkbox("Include Parents");
+        Checkbox publishNow = new Checkbox("Publish Immediately", true);
+        Checkbox pinned = new Checkbox("Pin Announcement");
+        TextArea message = new TextArea("Message");
+        message.setWidthFull();
+
+        Span previewLabel = new Span();
+        Button previewBtn = new Button("Preview Audience", e -> {
+            try {
+                Map<String, Object> target = new LinkedHashMap<>();
+                target.put("audienceType", audienceType.getValue());
+                target.put("departmentId", departmentId.getValue() == null ? null : departmentId.getValue().longValue());
+                target.put("sectionId", sectionId.getValue() == null ? null : sectionId.getValue().longValue());
+                target.put("includeParents", Boolean.TRUE.equals(includeParents.getValue()));
+                Map<String, Object> res = apiClient.previewAnnouncementAudience(
+                        collegeId.getValue() == null ? 1L : collegeId.getValue().longValue(), List.of(target));
+                previewLabel.setText("Estimated recipients: " + res.get("estimatedRecipients"));
+            } catch (Exception ex) {
+                Notification.show("Preview failed: " + ex.getMessage(), 4000, Notification.Position.TOP_CENTER);
+            }
+        });
+        Button publishBtn = new Button("Create Announcement", e -> {
+            try {
+                Map<String, Object> target = new LinkedHashMap<>();
+                target.put("audienceType", audienceType.getValue());
+                target.put("departmentId", departmentId.getValue() == null ? null : departmentId.getValue().longValue());
+                target.put("sectionId", sectionId.getValue() == null ? null : sectionId.getValue().longValue());
+                target.put("includeParents", Boolean.TRUE.equals(includeParents.getValue()));
+                Map<String, Object> payload = new LinkedHashMap<>();
+                payload.put("collegeId", collegeId.getValue() == null ? 1L : collegeId.getValue().longValue());
+                payload.put("title", title.getValue());
+                payload.put("message", message.getValue());
+                payload.put("category", category.getValue());
+                payload.put("priority", priority.getValue());
+                payload.put("pinned", Boolean.TRUE.equals(pinned.getValue()));
+                payload.put("acknowledgementRequired", false);
+                payload.put("publishImmediately", Boolean.TRUE.equals(publishNow.getValue()));
+                payload.put("sendEmailNotification", false);
+                payload.put("targets", List.of(target));
+                apiClient.createAnnouncement(payload);
+                Notification.show("Announcement saved.", 3000, Notification.Position.TOP_CENTER);
+                title.clear();
+                message.clear();
+                loadPage(0);
+            } catch (Exception ex) {
+                Notification.show("Failed: " + ex.getMessage(), 4000, Notification.Position.TOP_CENTER);
+            }
+        });
+
+        VerticalLayout form = new VerticalLayout(
+                new HorizontalLayout(collegeId, category, priority, audienceType),
+                new HorizontalLayout(departmentId, sectionId, includeParents, publishNow, pinned),
+                title, message,
+                new HorizontalLayout(previewBtn, publishBtn, previewLabel));
+        form.setPadding(false);
+        return new Details("Publish New Announcement", form);
     }
 
     private void loadPage(int requestedPage) {

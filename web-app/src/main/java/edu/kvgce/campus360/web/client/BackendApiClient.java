@@ -416,6 +416,40 @@ public class BackendApiClient {
         return getList("/api/v1/campus/placements/drives?academicYearId=" + academicYearId);
     }
 
+    public Map<String, Object> previewAnnouncementAudience(long collegeId, List<Map<String, Object>> targets) {
+        Map<String, Object> response = restClient.post()
+                .uri("/api/v1/announcements/preview-audience?collegeId=" + collegeId)
+                .header("Authorization", "Bearer " + requireToken())
+                .body(targets)
+                .retrieve()
+                .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+        return response == null ? Map.of() : response;
+    }
+
+    public Map<String, Object> createAnnouncement(Map<String, Object> payload) {
+        return postMap("/api/v1/announcements", payload);
+    }
+
+    public Map<String, Object> generateReportCard(Map<String, Object> payload) {
+        return postMap("/api/v1/reports/cards", payload);
+    }
+
+    public Map<String, Object> shareReportViaWhatsApp(long documentId, Map<String, Object> payload) {
+        return postMap("/api/v1/reports/documents/" + documentId + "/share-whatsapp", payload);
+    }
+
+    public byte[] downloadReportPdf(long documentId) {
+        byte[] bytes = restClient.get()
+                .uri("/api/v1/reports/documents/" + documentId + "/download")
+                .header("Authorization", "Bearer " + requireToken())
+                .retrieve()
+                .body(byte[].class);
+        if (bytes == null) {
+            throw new IllegalStateException("Empty PDF response from backend");
+        }
+        return bytes;
+    }
+
     private Map<String, Object> getMap(String uri) {
         Map<String, Object> response = restClient.get().uri(uri)
                 .header("Authorization", "Bearer " + requireToken())
