@@ -79,8 +79,15 @@ public class KvgCampusDesktopApp extends Application {
             loginBtn.setDisable(true);
             new Thread(() -> {
                 try {
-                    apiClient.login(userField.getText(), passField.getText());
-                    Platform.runLater(this::showMainShell);
+                    Map<String, Object> res = apiClient.login(userField.getText(), passField.getText());
+                    boolean mustChange = Boolean.TRUE.equals(res.get("mustChangePassword"))
+                            || (res.get("user") instanceof Map<?, ?> u && Boolean.TRUE.equals(u.get("mustChangePassword")));
+                    Platform.runLater(() -> {
+                        showMainShell();
+                        if (mustChange) {
+                            showChangePasswordDialog();
+                        }
+                    });
                 } catch (Exception ex) {
                     Platform.runLater(() -> {
                         statusLabel.setText("Login failed: " + ex.getMessage());

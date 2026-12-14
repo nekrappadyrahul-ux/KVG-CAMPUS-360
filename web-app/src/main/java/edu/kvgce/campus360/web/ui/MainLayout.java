@@ -103,6 +103,10 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
     public void beforeEnter(BeforeEnterEvent event) {
         if (!apiClient.isAuthenticated()) {
             event.rerouteTo(LoginView.class);
+            return;
+        }
+        if (apiClient.isMustChangePassword() && event.getNavigationTarget() != ChangePasswordView.class) {
+            event.rerouteTo(ChangePasswordView.class);
         }
     }
 }

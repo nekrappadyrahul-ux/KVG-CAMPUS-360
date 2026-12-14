@@ -20,6 +20,7 @@ public class BackendApiClient {
     private static final String SESSION_PERMISSIONS = "kvg_permissions";
     private static final String SESSION_REFRESH_TOKEN = "kvg_refresh_token";
     private static final String SESSION_TOKEN_ID = "kvg_session_token_id";
+    private static final String SESSION_MUST_CHANGE_PASSWORD = "kvg_must_change_password";
 
     private final RestClient restClient;
 
@@ -58,6 +59,8 @@ public class BackendApiClient {
             session.setAttribute(SESSION_USER, userName);
             session.setAttribute(SESSION_ROLES, roles);
             session.setAttribute(SESSION_PERMISSIONS, permissions);
+            session.setAttribute(SESSION_MUST_CHANGE_PASSWORD,
+                    Boolean.TRUE.equals(res.get("mustChangePassword")) || Boolean.TRUE.equals(user.get("mustChangePassword")));
         }
         return res;
     }
@@ -87,6 +90,11 @@ public class BackendApiClient {
 
     public boolean isAuthenticated() {
         return currentToken() != null;
+    }
+
+    public boolean isMustChangePassword() {
+        VaadinSession s = VaadinSession.getCurrent();
+        return s != null && Boolean.TRUE.equals(s.getAttribute(SESSION_MUST_CHANGE_PASSWORD));
     }
 
     public String currentUsername() {
@@ -212,6 +220,10 @@ public class BackendApiClient {
                 .body(Map.of("currentPassword", currentPassword, "newPassword", newPassword))
                 .retrieve()
                 .toBodilessEntity();
+        VaadinSession s = VaadinSession.getCurrent();
+        if (s != null) {
+            s.setAttribute(SESSION_MUST_CHANGE_PASSWORD, false);
+        }
     }
 
     public List<Map<String, Object>> listColleges() {

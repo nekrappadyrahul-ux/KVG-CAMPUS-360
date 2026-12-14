@@ -31,4 +31,11 @@ class BackendApiClientTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("user profile");
     }
+
+    @Test
+    void defaultsMustChangePasswordToFalseWhenUnauthenticated() {
+        BackendApiClient client = new BackendApiClient("http://localhost:8080");
+        assertThat(client.isAuthenticated()).isFalse();
+        assertThat(client.isMustChangePassword()).isFalse();
+    }
 }

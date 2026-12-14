@@ -44,7 +44,7 @@ public class LoginView extends VerticalLayout {
         Button loginBtn = new Button("Sign In", e -> {
             try {
                 apiClient.login(identifier.getValue(), password.getValue());
-                UI.getCurrent().navigate("");
+                UI.getCurrent().navigate(apiClient.isMustChangePassword() ? "change-password" : "");
             } catch (Exception ex) {
                 Notification.show("Login failed: check credentials or account lock status.",
                         4000, Notification.Position.TOP_CENTER);
