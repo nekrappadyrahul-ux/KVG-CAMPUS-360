@@ -313,6 +313,60 @@ public class BackendApiClient {
                 Map.of("remarks", remarks == null ? "Rejected" : remarks));
     }
 
+    public Map<String, Object> listStudents(long collegeId, String query, int page, int size) {
+        String q = (query == null || query.isBlank()) ? "" : "&query=" + query.trim();
+        return getMap("/api/v1/students?collegeId=" + collegeId + "&page=" + page + "&size=" + size + q);
+    }
+
+    public Map<String, Object> registerStudent(Map<String, Object> payload) {
+        return postMap("/api/v1/students", payload);
+    }
+
+    public Map<String, Object> assignUsn(long studentId, String usn) {
+        return postMap("/api/v1/students/" + studentId + "/usn", Map.of("usn", usn));
+    }
+
+    public Map<String, Object> linkGuardian(long studentId, Map<String, Object> payload) {
+        return postMap("/api/v1/students/" + studentId + "/guardians", payload);
+    }
+
+    public Map<String, Object> assignMentor(Map<String, Object> payload) {
+        return postMap("/api/v1/mentors/assignments", payload);
+    }
+
+    public List<Map<String, Object>> getSectionTimetable(long sectionId) {
+        return getList("/api/v1/timetable/sections/" + sectionId);
+    }
+
+    public Map<String, Object> createTimetableSlot(Map<String, Object> payload) {
+        return postMap("/api/v1/timetable/slots", payload);
+    }
+
+    public Map<String, Object> markSessionAttendance(Map<String, Object> payload) {
+        return postMap("/api/v1/attendance/sessions", payload);
+    }
+
+    public Map<String, Object> decideAttendanceCorrection(long correctionId, String decision, String remarks) {
+        return postMap("/api/v1/attendance/corrections/" + correctionId + "/decide",
+                Map.of("decision", decision, "remarks", remarks == null ? "" : remarks));
+    }
+
+    public List<Map<String, Object>> listAssessments(long sectionId, long semesterId) {
+        return getList("/api/v1/assessments?sectionId=" + sectionId + "&semesterId=" + semesterId);
+    }
+
+    public Map<String, Object> createAssessment(Map<String, Object> payload) {
+        return postMap("/api/v1/assessments", payload);
+    }
+
+    public Map<String, Object> lockAssessment(long assessmentId) {
+        return postMap("/api/v1/assessments/" + assessmentId + "/lock", Map.of());
+    }
+
+    public Map<String, Object> reopenAssessment(long assessmentId, String reason) {
+        return postMap("/api/v1/assessments/" + assessmentId + "/reopen", Map.of("reason", reason));
+    }
+
     private Map<String, Object> getMap(String uri) {
         Map<String, Object> response = restClient.get().uri(uri)
                 .header("Authorization", "Bearer " + requireToken())
