@@ -44,6 +44,22 @@ public class DashboardService {
             return summary;
         }
 
+        if (scopeSecurityService.has("DEPARTMENT_MANAGE_OWN")) {
+            Long deptId = user.getAssignments().stream()
+                    .map(a -> a.departmentId())
+                    .filter(id -> id != null)
+                    .findFirst().orElse(null);
+            if (deptId != null) {
+                summary.put("scope", "DEPARTMENT");
+                summary.put("departmentId", deptId);
+                summary.put("departmentStudents", queryCount("SELECT COUNT(*) FROM students WHERE department_id = ?", deptId));
+                summary.put("departmentStaff", queryCount("SELECT COUNT(*) FROM employees WHERE current_department_id = ? AND employment_status = 'ACTIVE'", deptId));
+                summary.put("departmentBacklogs", queryCount("SELECT COUNT(*) FROM backlog_records br JOIN students s ON br.student_id = s.id WHERE s.department_id = ? AND br.cleared = FALSE", deptId));
+                summary.put("unreadNotifications", queryCount("SELECT COUNT(*) FROM notifications WHERE recipient_user_id = ? AND is_read = FALSE", user.getUserId()));
+                return summary;
+            }
+        }
+
         if (scopeSecurityService.hasRole("STUDENT")) {
             summary.put("scope", "STUDENT");
             Long studentId = jdbcTemplate.query(

@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 @Service
@@ -463,34 +464,79 @@ public class BackendApiClient {
     }
 
     private Map<String, Object> getMap(String uri) {
-        Map<String, Object> response = restClient.get().uri(uri)
-                .header("Authorization", "Bearer " + requireToken())
-                .retrieve()
-                .body(new ParameterizedTypeReference<Map<String, Object>>() {});
-        if (response == null) {
-            throw new IllegalStateException("Backend returned an empty response");
-        }
-        return response;
+        return executeWithRefresh(() -> {
+            Map<String, Object> response = restClient.get().uri(uri)
+                    .header("Authorization", "Bearer " + requireToken())
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+            if (response == null) {
+                throw new IllegalStateException("Backend returned an empty response");
+            }
+            return response;
+        });
     }
 
     private List<Map<String, Object>> getList(String uri) {
-        List<Map<String, Object>> response = restClient.get().uri(uri)
-                .header("Authorization", "Bearer " + requireToken())
-                .retrieve()
-                .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {});
-        if (response == null) {
-            throw new IllegalStateException("Backend returned an empty response");
-        }
-        return response;
+        return executeWithRefresh(() -> {
+            List<Map<String, Object>> response = restClient.get().uri(uri)
+                    .header("Authorization", "Bearer " + requireToken())
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {});
+            if (response == null) {
+                throw new IllegalStateException("Backend returned an empty response");
+            }
+            return response;
+        });
     }
 
     private Map<String, Object> postMap(String uri, Map<String, Object> body) {
-        return restClient.post().uri(uri)
+        return executeWithRefresh(() -> restClient.post().uri(uri)
                 .header("Authorization", "Bearer " + requireToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body)
                 .retrieve()
-                .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+                .body(new ParameterizedTypeReference<Map<String, Object>>() {}));
+    }
+
+    private <T> T executeWithRefresh(java.util.function.Supplier<T> call) {
+        try {
+            return call.get();
+        } catch (HttpClientErrorException.Unauthorized ex) {
+            if (refreshAccessToken()) {
+                return call.get();
+            }
+            clearSession();
+            throw ex;
+        }
+    }
+
+    private boolean refreshAccessToken() {
+        VaadinSession session = VaadinSession.getCurrent();
+        String refresh = session != null ? (String) session.getAttribute(SESSION_REFRESH_TOKEN) : null;
+        if (refresh == null || refresh.isBlank()) {
+            return false;
+        }
+        try {
+            Map<String, Object> res = restClient.post().uri("/api/v1/auth/refresh")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("refreshToken", refresh))
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+            if (res == null) {
+                return false;
+            }
+            Object newAccess = res.get("accessToken");
+            Object newRefresh = res.get("refreshToken");
+            if (newAccess instanceof String token && !token.isBlank()
+                    && newRefresh instanceof String nextRefresh && !nextRefresh.isBlank()) {
+                session.setAttribute(SESSION_TOKEN, token);
+                session.setAttribute(SESSION_REFRESH_TOKEN, nextRefresh);
+                return true;
+            }
+            return false;
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     private String currentToken() {

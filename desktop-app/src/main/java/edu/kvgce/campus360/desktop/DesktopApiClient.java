@@ -284,11 +284,7 @@ public class DesktopApiClient {
 
 
     private Map<String, Object> getMap(String path) throws IOException, InterruptedException {
-        HttpRequest req = HttpRequest.newBuilder()
-                .uri(URI.create(baseUrl + path))
-                .header("Authorization", "Bearer " + requireToken())
-                .GET().build();
-        HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> res = sendGetWithRefresh(path);
         if (res.statusCode() >= 400) {
             throw new IOException("HTTP " + res.statusCode() + ": " + res.body());
         }
@@ -296,15 +292,57 @@ public class DesktopApiClient {
     }
 
     private List<Map<String, Object>> getList(String path) throws IOException, InterruptedException {
+        HttpResponse<String> res = sendGetWithRefresh(path);
+        if (res.statusCode() >= 400) {
+            throw new IOException("HTTP " + res.statusCode() + ": " + res.body());
+        }
+        return objectMapper.readValue(res.body(), new TypeReference<>() {});
+    }
+
+    private HttpResponse<String> sendGetWithRefresh(String path) throws IOException, InterruptedException {
         HttpRequest req = HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl + path))
                 .header("Authorization", "Bearer " + requireToken())
                 .GET().build();
         HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
-        if (res.statusCode() >= 400) {
-            throw new IOException("HTTP " + res.statusCode() + ": " + res.body());
+        if (res.statusCode() == 401 && refreshAccessToken()) {
+            HttpRequest retry = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + path))
+                    .header("Authorization", "Bearer " + requireToken())
+                    .GET().build();
+            res = httpClient.send(retry, HttpResponse.BodyHandlers.ofString());
         }
-        return objectMapper.readValue(res.body(), new TypeReference<>() {});
+        return res;
+    }
+
+    private synchronized boolean refreshAccessToken() {
+        if (refreshToken == null || refreshToken.isBlank()) {
+            return false;
+        }
+        try {
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/api/v1/auth/refresh"))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(
+                            objectMapper.writeValueAsString(Map.of("refreshToken", refreshToken))))
+                    .build();
+            HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            if (res.statusCode() >= 200 && res.statusCode() < 300) {
+                Map<String, Object> body = objectMapper.readValue(res.body(), new TypeReference<>() {});
+                Object nextAccess = body.get("accessToken");
+                Object nextRefresh = body.get("refreshToken");
+                if (nextAccess instanceof String a && !a.isBlank()
+                        && nextRefresh instanceof String r && !r.isBlank()) {
+                    this.accessToken = a;
+                    this.refreshToken = r;
+                    return true;
+                }
+            }
+        } catch (Exception ignored) {
+            return false;
+        }
+        clearSession();
+        return false;
     }
 
     static Map<String, Object> userProfile(Map<String, Object> response) throws IOException {
@@ -494,6 +532,15 @@ public class DesktopApiClient {
             b.header("Authorization", "Bearer " + requireToken());
         }
         HttpResponse<String> res = httpClient.send(b.build(), HttpResponse.BodyHandlers.ofString());
+        if (auth && res.statusCode() == 401 && refreshAccessToken()) {
+            HttpRequest retry = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + path))
+                    .header("Content-Type", "application/json")
+                    .header("Authorization", "Bearer " + requireToken())
+                    .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(body)))
+                    .build();
+            res = httpClient.send(retry, HttpResponse.BodyHandlers.ofString());
+        }
         if (res.statusCode() >= 400) {
             throw new IOException("HTTP " + res.statusCode() + ": " + res.body());
         }

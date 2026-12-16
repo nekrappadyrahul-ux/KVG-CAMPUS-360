@@ -115,8 +115,13 @@ class FullErpRoleIsolationIntegrationTest {
         mockMvc.perform(get("/api/v1/admin/system/health").header("Authorization", "Bearer " + rgToken))
                 .andExpect(status().isForbidden());
 
-        // 4. HOD scoped to testDeptId: own department allowed, unrelated department 999999 forbidden
+        // 4. HOD scoped to testDeptId: own department allowed, unrelated department 999999 forbidden, DEPARTMENT dashboard scope
         String hodToken = login(hodDept1.getUsername(), pass, "DESKTOP_JAVAFX").get("accessToken").asText();
+        mockMvc.perform(get("/api/v1/dashboard/summary")
+                        .header("Authorization", "Bearer " + hodToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.scope").value("DEPARTMENT"))
+                .andExpect(jsonPath("$.departmentId").value(testDeptId));
         mockMvc.perform(get("/api/v1/staff/hod-appointments?departmentId=" + testDeptId)
                         .header("Authorization", "Bearer " + hodToken))
                 .andExpect(status().isOk());

@@ -15,6 +15,9 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import edu.kvgce.campus360.web.client.BackendApiClient;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.client.HttpStatusCodeException;
+import org.springframework.web.client.ResourceAccessException;
 
 @Route("login")
 @PageTitle("Sign In | KVG CAMPUS 360")
@@ -49,9 +52,24 @@ public class LoginView extends VerticalLayout {
         password.setRequiredIndicatorVisible(true);
 
         Button loginBtn = new Button("Sign In", VaadinIcon.SIGN_IN.create(), e -> {
+            String user = identifier.getValue() == null ? "" : identifier.getValue().trim();
+            String pass = password.getValue() == null ? "" : password.getValue();
+            if (user.isEmpty() || pass.isEmpty()) {
+                Notification.show("Please enter both your username/email and password.",
+                        3500, Notification.Position.TOP_CENTER);
+                e.getSource().setEnabled(true);
+                return;
+            }
             try {
-                apiClient.login(identifier.getValue(), password.getValue());
+                apiClient.login(user, pass);
                 UI.getCurrent().navigate(apiClient.isMustChangePassword() ? "change-password" : "");
+            } catch (HttpStatusCodeException ex) {
+                e.getSource().setEnabled(true);
+                Notification.show(describeAuthFailure(ex), 5000, Notification.Position.TOP_CENTER);
+            } catch (ResourceAccessException ex) {
+                e.getSource().setEnabled(true);
+                Notification.show("Backend service is unreachable. Verify the backend server is running.",
+                        5000, Notification.Position.TOP_CENTER);
             } catch (Exception ex) {
                 e.getSource().setEnabled(true);
                 Notification.show("Login failed: check credentials or account lock status.",
@@ -66,5 +84,19 @@ public class LoginView extends VerticalLayout {
 
         card.add(badge, title, sub, identifier, password, loginBtn);
         add(card);
+    }
+
+    public static String describeAuthFailure(HttpStatusCodeException ex) {
+        int code = ex.getStatusCode().value();
+        if (code == HttpStatus.LOCKED.value()) {
+            return "Account temporarily locked after repeated failed attempts. Wait for lockout expiry or contact an administrator.";
+        }
+        if (code == HttpStatus.FORBIDDEN.value()) {
+            return "Account is suspended or deactivated. Contact an administrator.";
+        }
+        if (code == HttpStatus.UNAUTHORIZED.value()) {
+            return "Invalid username/email or password.";
+        }
+        return "Authentication error (HTTP " + code + "). Please try again.";
     }
 }

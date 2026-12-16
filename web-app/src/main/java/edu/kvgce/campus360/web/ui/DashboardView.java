@@ -80,6 +80,13 @@ public class DashboardView extends VerticalLayout {
         if (apiClient.hasAnyPermission("REPORT_CARD_GENERATE", "WHATSAPP_NOTIFY")) {
             actions.add(quickBtn("Report Cards", VaadinIcon.FILE_TEXT, ReportsView.class));
         }
+        if (apiClient.hasAnyPermission("PLATFORM_MANAGE", "BACKUP_MANAGE")) {
+            actions.add(quickBtn("System Health", VaadinIcon.SERVER, SystemHealthView.class));
+        }
+        if (apiClient.hasAnyPermission("AUDIT_READ")) {
+            actions.add(quickBtn("Audit Logs", VaadinIcon.CLIPBOARD_CHECK, AuditLogView.class));
+        }
+        actions.add(quickBtn("Campus Services", VaadinIcon.HOME, CampusOperationsView.class));
         actions.add(quickBtn("VTU Calculator", VaadinIcon.CALC, AcademicsVtuView.class));
         actions.add(quickBtn("Announcements", VaadinIcon.MEGAPHONE, AnnouncementFeedView.class));
         return actions;
@@ -171,17 +178,31 @@ public class DashboardView extends VerticalLayout {
     }
 
     private static String dashboardTitle(List<String> roles) {
-        Map<String, String> titles = Map.of(
-                "SUPER_ADMIN", "Super Admin Dashboard",
-                "PRINCIPAL", "Principal Dashboard",
-                "REGISTRAR", "Registrar Dashboard",
-                "HOD", "Department Dashboard",
-                "FACULTY", "Faculty Dashboard",
-                "MENTOR", "Mentor Dashboard",
-                "STUDENT", "Student Dashboard",
-                "PARENT", "Parent Dashboard"
+        Map<String, String> titles = Map.ofEntries(
+                Map.entry("SUPER_ADMIN", "Super Admin Dashboard"),
+                Map.entry("PRINCIPAL", "Principal Dashboard"),
+                Map.entry("REGISTRAR", "Registrar Dashboard"),
+                Map.entry("DEAN_ACADEMICS", "Dean Academics Dashboard"),
+                Map.entry("HOD", "Department Dashboard"),
+                Map.entry("FACULTY", "Faculty Dashboard"),
+                Map.entry("MENTOR", "Mentor Dashboard"),
+                Map.entry("EXAM_CONTROLLER", "Examination Controller Dashboard"),
+                Map.entry("ACCOUNTS_OFFICER", "Accounts & Finance Dashboard"),
+                Map.entry("ADMISSION_OFFICER", "Admissions Dashboard"),
+                Map.entry("HOSTEL_WARDEN", "Hostel Warden Dashboard"),
+                Map.entry("LIBRARIAN", "Library Dashboard"),
+                Map.entry("LAB_INCHARGE", "Laboratory Dashboard"),
+                Map.entry("PLACEMENT_OFFICER", "Placement Cell Dashboard"),
+                Map.entry("SPORTS_COORDINATOR", "Sports & Activities Dashboard"),
+                Map.entry("AUDITOR", "Compliance & Audit Dashboard"),
+                Map.entry("STUDENT", "Student Dashboard"),
+                Map.entry("PARENT", "Parent Dashboard")
         );
-        return List.of("SUPER_ADMIN", "PRINCIPAL", "REGISTRAR", "HOD", "FACULTY", "MENTOR", "STUDENT", "PARENT")
+        return List.of(
+                "SUPER_ADMIN", "PRINCIPAL", "REGISTRAR", "DEAN_ACADEMICS", "HOD",
+                "FACULTY", "MENTOR", "EXAM_CONTROLLER", "ACCOUNTS_OFFICER", "ADMISSION_OFFICER",
+                "HOSTEL_WARDEN", "LIBRARIAN", "LAB_INCHARGE", "PLACEMENT_OFFICER",
+                "SPORTS_COORDINATOR", "AUDITOR", "STUDENT", "PARENT")
                 .stream().filter(roles::contains).map(titles::get).findFirst().orElse("My Dashboard");
     }
 
