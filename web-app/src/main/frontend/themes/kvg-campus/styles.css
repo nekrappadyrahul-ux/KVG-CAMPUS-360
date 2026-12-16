@@ -111,6 +111,36 @@ vaadin-vertical-layout {
   box-sizing: border-box;
 }
 
+vaadin-app-layout > vaadin-vertical-layout {
+  padding: 20px 24px;
+  gap: 14px;
+}
+
+vaadin-app-layout h2 {
+  color: var(--kvg-navy);
+  font-size: 22px;
+  font-weight: 700;
+  margin: 0 0 4px 0;
+  letter-spacing: -0.01em;
+}
+
+vaadin-app-layout h3 {
+  color: var(--kvg-navy);
+  font-size: 16px;
+  font-weight: 600;
+  margin: 8px 0 4px 0;
+}
+
+vaadin-details {
+  background: var(--kvg-surface);
+  border: 1px solid var(--kvg-border);
+  border-radius: 10px;
+  padding: 6px 14px;
+  box-shadow: 0 1px 4px rgba(15, 45, 92, 0.04);
+  width: 100%;
+  box-sizing: border-box;
+}
+
 .kvg-card {
   background: var(--kvg-surface);
   border: 1px solid var(--kvg-border);
