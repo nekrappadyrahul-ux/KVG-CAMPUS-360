@@ -53,10 +53,12 @@ public class LoginView extends VerticalLayout {
                 apiClient.login(identifier.getValue(), password.getValue());
                 UI.getCurrent().navigate(apiClient.isMustChangePassword() ? "change-password" : "");
             } catch (Exception ex) {
+                e.getSource().setEnabled(true);
                 Notification.show("Login failed: check credentials or account lock status.",
                         4000, Notification.Position.TOP_CENTER);
             }
         });
+        loginBtn.setDisableOnClick(true);
         loginBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         loginBtn.addClickShortcut(Key.ENTER);
         loginBtn.setWidthFull();
