@@ -44,6 +44,7 @@ class ErpViewsSmokeTest {
         assertDoesNotThrow(() -> new AcademicOperationsView(api));
         assertDoesNotThrow(() -> new ExamFinanceView(api));
         assertDoesNotThrow(() -> new CampusOperationsView(api));
+        assertDoesNotThrow(() -> new CampusHubView(api));
         assertDoesNotThrow(() -> new ReportsView(api));
     }
 }

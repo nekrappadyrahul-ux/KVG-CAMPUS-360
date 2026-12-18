@@ -214,6 +214,21 @@ public class BackendApiClient {
         return postMap("/api/v1/service-requests", payload);
     }
 
+    public Map<String, Object> updateServiceRequestStatus(long ticketId, String status, Long assignedToUserId) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("status", status);
+        if (assignedToUserId != null) {
+            body.put("assignedToUserId", assignedToUserId);
+        }
+        return executeWithRefresh(() -> restClient.patch()
+                .uri("/api/v1/service-requests/" + ticketId + "/status")
+                .header("Authorization", "Bearer " + requireToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(new ParameterizedTypeReference<Map<String, Object>>() {}));
+    }
+
     public void changePassword(String currentPassword, String newPassword) {
         restClient.post().uri("/api/v1/auth/change-password")
                 .header("Authorization", "Bearer " + requireToken())
